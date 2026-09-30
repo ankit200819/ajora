@@ -1,0 +1,17 @@
+{
+  "name": "ajora-collection",
+  "version": "1.0.0",
+  "description": "Ajora Collection E-Commerce Website & Backend",
+  "scripts": {
+    "dev": "npm --prefix backend run dev",
+    "start": "npm --prefix backend start",
+    "install:backend": "npm --prefix backend install"
+  },
+  "keywords": [
+    "ajora-collection",
+    "ecommerce",
+    "whatsapp-cloud-api"
+  ],
+  "author": "Ajora Collection",
+  "license": "ISC"
+}

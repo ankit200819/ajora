@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajora Collection — Artificial Jewellery, Made to Be Remembered</title>
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%97%86%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500&family=Fraunces:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Dancing+Script:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- ANNOUNCEMENT -->
+  <div class="announce">
+
+    <span class="announce-center">🚚 Free Shipping on Orders Above ₹999</span>
+    <div class="announce-right">
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="nav-inner">
+      <button class="hamburger" onclick="toggleMobileNav()" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+      <a href="#" class="logo" onclick="navigate('home');return false;">
+        <span class="logo-mark">
+          <svg viewBox="0 0 48 48" class="logo-diamond">
+            <path d="M24 2 L34 14 L24 46 L14 14 Z" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="24" cy="14" r="2.2" fill="currentColor" />
+          </svg>
+        </span>
+        <div class="logo-text-wrap">
+          <span class="logo-text">AJORA</span>
+          <span class="logo-tag">— COLLECTION —</span>
+        </div>
+      </a>
+      <nav class="main-nav" id="mainNav">
+        <a href="#" data-page="home" onclick="navigate('home');return false;">HOME</a>
+        <a href="#" data-page="shop" onclick="navigate('shop');return false;">SHOP</a>
+        <a href="#" data-page="collections" onclick="navigate('collections');return false;">COLLECTIONS</a>
+        <a href="#" data-page="about" onclick="navigate('about');return false;">ABOUT US</a>
+        <a href="#" data-page="contact" onclick="navigate('contact');return false;">CONTACT US</a>
+      </nav>
+      <div class="nav-icons">
+        <button onclick="toggleSearch()" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.2" y2="16.2" />
+          </svg></button>
+        <button onclick="goAccount()" aria-label="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.6">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
+          </svg></button>
+        <button class="cart-btn" onclick="toggleDrawer()" aria-label="Cart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M6 8h12l-1 12H7L6 8z" />
+            <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+          </svg>
+          <span class="cart-badge" id="cartBadge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SEARCH OVERLAY -->
+  <div class="search-overlay" id="searchOverlay">
+    <div class="search-box">
+      <input id="searchInput" type="text" placeholder="Search earrings, necklaces, rings…"
+        onkeydown="if(event.key==='Enter'){doSearch();}">
+      <button onclick="doSearch()" aria-label="Run search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.6">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.2" y2="16.2" />
+        </svg></button>
+      <button onclick="closeSearch()" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.6">
+          <line x1="5" y1="5" x2="19" y2="19" />
+          <line x1="19" y1="5" x2="5" y2="19" />
+        </svg></button>
+    </div>
+  </div>
+
+  <!-- CART DRAWER -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+  <aside class="cart-drawer" id="cartDrawer">
+    <div class="drawer-head">
+      <h3>Your Bag</h3>
+      <button onclick="closeDrawer()" aria-label="Close cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.6">
+          <line x1="5" y1="5" x2="19" y2="19" />
+          <line x1="19" y1="5" x2="5" y2="19" />
+        </svg></button>
+    </div>
+    <div class="drawer-ship" id="drawerShip"></div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-foot" id="drawerFoot"></div>
+  </aside>
+
+  <main id="app">
+
+    <!-- ============ HOME ============ -->
+    <section class="page active" data-page="home">
+      <div class="hero2">
+        <div class="hero2-bg">
+          <img src="images/aj.jpg" alt="Ajora Collection Jewellery" class="hero2-bg-img">
+        </div>
+        <div class="hero2-overlay"></div>
+        <div class="hero2-inner">
+          <div class="hero2-copy">
+            <div class="hero2-eyebrow">
+              <span class="hero2-eyebrow-left">Shine Every Day <br>Ajora Way✨</span>
+
+              <span class="hero2-eyebrow-divider">— ✦ —</span>
+            </div>
+            <h1 class="hero2-title">Ajora<br>Collection</h1>
+            <p class="hero2-script script">Artificial Jewellery</p>
+            <p class="hero2-sub">Discover the perfect blend of tradition, style<br>and sophistication.</p>
+            <button class="btn btn--dark hero2-cta" onclick="navigate('shop')">
+              SHOP NOW
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section class="trust2" id="trustGrid"></section>
+
+      <section class="block">
+        <div class="wrap">
+          <div class="section-head section-head--ref">
+            <span class="eyebrow">OUR COLLECTION</span>
+            <div class="section-head-divider">— ✦ —</div>
+            <h2>Exquisite Pieces for Every You</h2>
+          </div>
+          <div class="cat-grid2" id="homeCatGrid"></div>
+          <div style="text-align:center;margin-top:2.4rem;">
+            <button class="btn btn--dark" onclick="navigate('collections')">VIEW ALL COLLECTIONS</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="block bg-ivory2">
+        <div class="wrap">
+          <div class="section-head section-head--ref">
+            <span class="eyebrow">THE EDIT</span>
+            <div class="section-head-divider">— ✦ —</div>
+            <h2>Worn On Repeat</h2>
+          </div>
+          <div class="product-grid" id="bestGrid"></div>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="wrap craft">
+          <div class="craft-visual">
+            <div class="jewel-inner" id="craftJewel"></div>
+          </div>
+          <div class="craft-copy">
+            <span class="eyebrow">THE CRAFT</span>
+            <div class="section-head-divider left" style="margin:0 0 1.2rem;">— ✦ —</div>
+            <h2>Not quite gold.<br>Not quite ordinary.</h2>
+            <p>Every Ajora piece starts as a hand-drawn sketch, gets cast in brass, and finishes in a 2-micron gold
+              polish built for long nights and longer memories. It isn't real gold — it just refuses to look like it
+              isn't.</p>
+            <div class="craft-stats">
+              <div class="craft-stat"><b>48h</b><span>Dispatch</span></div>
+              <div class="craft-stat"><b>7-Day</b><span>Easy Returns</span></div>
+              <div class="craft-stat"><b>10,000+</b><span>Pieces Shipped</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block bg-ivory2">
+        <div class="wrap">
+          <div class="section-head section-head--ref">
+            <span class="eyebrow">IN THEIR WORDS</span>
+            <div class="section-head-divider">— ✦ —</div>
+            <h2>Worth The Second Look</h2>
+          </div>
+          <div class="testimonial-grid" id="testimonialGrid"></div>
+        </div>
+      </section>
+
+      <section class="newsletter2">
+        <div class="wrap">
+          <div class="section-head section-head--ref" style="color:#FBF7F1;">
+            <span class="eyebrow eyebrow--light">STAY IN THE LOOP</span>
+            <div class="section-head-divider" style="color:var(--gold-light);">— ✦ —</div>
+            <h2 style="color:#FBF7F1;">Get first look at new drops</h2>
+            <p style="color:#D0C2B0;max-width:48ch;margin-top:.8rem;">One email a month. No noise — just the pieces
+              worth knowing about first.</p>
+          </div>
+          <form class="newsletter-form newsletter-form--ref" onsubmit="handleNewsletter(event)">
+            <input type="email" required placeholder="Enter your email">
+            <button type="submit">Subscribe</button>
+          </form>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ SHOP ============ -->
+    <section class="page" data-page="shop">
+      <div class="page-hero center">
+        <span class="eyebrow">The Full Edit</span>
+        <h2 style="font-size:clamp(1.9rem,3.4vw,2.6rem)">Shop All Jewellery</h2>
+      </div>
+      <div class="shop-controls">
+        <div class="filter-pills" id="filterPills"></div>
+        <select id="sortSelect" onchange="renderShop()">
+          <option value="featured">Sort: Featured</option>
+          <option value="low">Price: Low to High</option>
+          <option value="high">Price: High to Low</option>
+        </select>
+      </div>
+      <div class="shop-page-grid">
+        <div class="product-grid" id="shopGrid"></div>
+      </div>
+    </section>
+
+    <!-- ============ COLLECTIONS ============ -->
+    <section class="page" data-page="collections">
+      <div class="page-hero center">
+        <span class="eyebrow">Browse By Category</span>
+        <h2 style="font-size:clamp(1.9rem,3.4vw,2.6rem)">Our Collections</h2>
+        <p style="color:var(--stone);margin-top:.8rem;">Five categories, one standard: made to be noticed.</p>
+      </div>
+      <div class="collections-grid" id="collectionsGrid"></div>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="page" data-page="about">
+      <div class="about-hero">
+        <span class="eyebrow eyebrow--light">Our Story</span>
+        <h1>Jewellery for the version of you that isn't waiting for a special occasion.</h1>
+        <p>Founded in Punjab, worn everywhere.</p>
+      </div>
+      <div class="about-body">
+        <p>Ajora Collection started with a simple frustration: real gold jewellery was priced for a handful of occasions
+          a year, and everything else felt like a compromise. We wanted pieces that looked — and felt — like the real
+          thing, without the real-thing price tag or the real-thing anxiety of wearing it on a crowded train.</p>
+        <p>So we build every piece the way a fine jeweller would: sketched by hand, cast in brass, set with cut stones,
+          then finished in a gold polish designed to survive a full wedding season. The difference is what's underneath
+          — and honestly, no one's ever asked.</p>
+        <div class="pull-quote">
+          "We don't make costume jewellery. We make the jewellery you reach for first — and happen to save you two lakh
+          rupees."
+          <cite>— Simran Kaur, Founder</cite>
+        </div>
+        <div class="values-grid">
+          <div class="value-card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M12 2l2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5z" />
+            </svg>
+            <h4>Craftsmanship First</h4>
+            <p>Every piece is hand-finished and quality-checked before it ships — not just assembled.</p>
+          </div>
+          <div class="value-card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+            <h4>Honest Pricing</h4>
+            <p>The look of fine jewellery, priced like something you don't have to think twice about.</p>
+          </div>
+          <div class="value-card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M12 3l7 3v6c0 5-3.5 7.5-7 9-3.5-1.5-7-4-7-9V6z" />
+            </svg>
+            <h4>Trust, Built In</h4>
+            <p>Easy returns, real order tracking, and a team that answers — every single time.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section class="page" data-page="contact">
+      <div class="page-hero center">
+        <span class="eyebrow">Get In Touch</span>
+        <h2 style="font-size:clamp(1.9rem,3.4vw,2.6rem)">Contact Us</h2>
+        <p style="color:var(--stone);margin-top:.8rem;">Questions about an order, a piece, or a partnership — we read
+          every message.</p>
+      </div>
+      <div class="contact-grid">
+        <div>
+          <div class="contact-info-card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+            <div>
+              <h4>Studio Address</h4>
+              <p>Model Town, Ludhiana, Punjab 141002, India</p>
+            </div>
+          </div>
+          <div class="contact-info-card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M3 5h4l2 5-2.5 1.5a11 11 0 0 0 5 5L13 14l5 2v4a2 2 0 0 1-2 2C8.6 22 2 15.4 2 7a2 2 0 0 1 1-2z" />
+            </svg>
+            <div>
+              <h4>Call / WhatsApp</h4>
+              <p>+91 00000 00000 · Mon–Sat, 10am–7pm</p>
+            </div>
+          </div>
+          <div class="contact-info-card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M3 6h18v12H3z" />
+              <path d="M3 7l9 6 9-6" />
+            </svg>
+            <div>
+              <h4>Email</h4>
+              <p>hello@ajoracollection.in</p>
+            </div>
+          </div>
+        </div>
+        <form onsubmit="handleContact(event)">
+          <div class="form-row">
+            <div class="form-field"><label>Full Name</label><input type="text" required placeholder="Your name"></div>
+            <div class="form-field"><label>Email</label><input type="email" required placeholder="you@example.com">
+            </div>
+          </div>
+          <div class="form-field"><label>Subject</label><input type="text" required placeholder="What's this about?">
+          </div>
+          <div class="form-field"><label>Message</label><textarea required placeholder="Tell us more…"></textarea></div>
+          <button class="btn btn--dark btn--full" type="submit">Send Message</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ LOGIN / SIGNUP ============ -->
+    <section class="page" data-page="login">
+      <div class="auth-wrap">
+        <div class="auth-panel">
+          <div class="auth-tabs">
+            <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Sign In</button>
+            <button class="auth-tab" id="tabSignup" onclick="switchAuthTab('signup')">Create Account</button>
+            <button class="auth-tab" id="tabAdmin" onclick="switchAuthTab('admin')">Admin Portal</button>
+          </div>
+          <p class="auth-notice" id="authNotice" style="display:none;">Sign in to view your account.</p>
+          <form class="auth-form" id="loginForm" onsubmit="handleLogin(event)">
+            <div class="login-method-toggle">
+              <button type="button" class="method-btn active" id="methodEmail" onclick="switchLoginMethod('email')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="M2 7l10 7 10-7" />
+                </svg>
+                Email
+              </button>
+              <button type="button" class="method-btn" id="methodMobile" onclick="switchLoginMethod('mobile')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="5" y="2" width="14" height="20" rx="2" />
+                  <line x1="12" y1="18" x2="12" y2="18" />
+                </svg>
+                Mobile
+              </button>
+            </div>
+            <div id="loginEmailField">
+              <label>Email<input type="email" id="loginEmail" required placeholder="you@example.com"></label>
+            </div>
+            <div id="loginMobileField" style="display:none;">
+              <label>Mobile Number<input type="tel" id="loginMobile" placeholder="+91 9876543210"
+                  pattern="[+]?[0-9\s\-]{10,15}"></label>
+            </div>
+            <label>Password<input type="password" id="loginPassword" required placeholder="Minimum 8 characters"
+                minlength="8"></label>
+            <button class="btn btn--dark auth-submit" type="submit">Sign In</button>
+          </form>
+          <form class="auth-form" id="signupForm" style="display:none;" onsubmit="handleSignup(event)">
+            <label>Full Name<input type="text" id="signupName" required placeholder="Your name"></label>
+            <label>Email<input type="email" id="signupEmail" required placeholder="you@example.com"></label>
+            <label>Mobile Number<input type="tel" id="signupMobile" required placeholder="+91 9876543210"
+                pattern="[+]?[0-9\s\-]{10,15}"></label>
+            <label>Password<input type="password" id="signupPassword" required placeholder="Minimum 8 characters"
+                minlength="8"></label>
+            <button class="btn btn--dark auth-submit" type="submit">Create Account</button>
+          </form>
+          <!-- ADMIN SIGN IN FORM -->
+          <form class="auth-form" id="adminAuthForm" style="display:none;" onsubmit="handleAdminPageLogin(event)">
+            <div style="text-align:center;margin-bottom:1rem;">
+              <span class="eyebrow" style="color:var(--gold-deep);font-weight:700;">STORE MANAGEMENT</span>
+              <h4 style="margin:0.25rem 0 0.5rem;font-size:1.15rem;">Admin Sign In</h4>
+              <p style="font-size:0.85rem;color:var(--stone);">Enter your admin security password to open the store
+                management dashboard.</p>
+            </div>
+            <div class="form-field" style="margin-bottom:1rem;">
+              <label>Admin Password</label>
+              <input type="password" id="loginAdminPassword" required placeholder="Enter password (admin123)"
+                autocomplete="current-password">
+            </div>
+            <p class="admin-login-hint" style="font-size:0.82rem;color:var(--gold-deep);margin:0.4rem 0 1.2rem;">Demo
+              password: <strong>admin123</strong></p>
+            <button class="btn btn--gold btn--full auth-submit" type="submit" id="loginAdminSubmitBtn">Open
+              Dashboard</button>
+          </form>
+          <p class="auth-guest">Or <button class="linklike" onclick="navigate('shop')">continue as guest</button></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ OTP MODAL ============ -->
+    <div class="otp-overlay" id="otpOverlay">
+      <div class="otp-modal">
+        <button class="otp-close" onclick="closeOtp()" aria-label="Close">&times;</button>
+        <div class="otp-icon">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect x="6" y="12" width="36" height="24" rx="3" stroke="var(--gold)" stroke-width="2.5" fill="none" />
+            <path d="M6 15l18 12 18-12" stroke="var(--gold)" stroke-width="2.5" fill="none" />
+          </svg>
+        </div>
+        <h3>Verify Your Identity</h3>
+        <p class="otp-sub" id="otpSubtext">We've sent a 6-digit code to your email and mobile number.</p>
+        <div class="otp-inputs" id="otpInputs">
+          <input type="text" maxlength="1" class="otp-digit" data-idx="0" inputmode="numeric" autofocus>
+          <input type="text" maxlength="1" class="otp-digit" data-idx="1" inputmode="numeric">
+          <input type="text" maxlength="1" class="otp-digit" data-idx="2" inputmode="numeric">
+          <input type="text" maxlength="1" class="otp-digit" data-idx="3" inputmode="numeric">
+          <input type="text" maxlength="1" class="otp-digit" data-idx="4" inputmode="numeric">
+          <input type="text" maxlength="1" class="otp-digit" data-idx="5" inputmode="numeric">
+        </div>
+        <p class="otp-error" id="otpError" style="display:none;">Invalid code. Please try again.</p>
+        <button class="btn btn--dark otp-verify-btn" id="otpVerifyBtn" onclick="verifyOtp()">Verify & Sign In</button>
+      </div>
+    </div>
+
+    <!-- ============ PRODUCT DETAIL / MULTI-ANGLE MODAL ============ -->
+    <div class="product-modal-overlay" id="productModal" onclick="closeProductModal(event)">
+      <div class="product-modal-card" onclick="event.stopPropagation()">
+        <button class="modal-close-btn" onclick="closeProductModal()" aria-label="Close modal">&times;</button>
+        <div class="product-modal-content" id="productModalContent">
+          <!-- Dynamically rendered by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ACCOUNT ============ -->
+    <section class="page" data-page="account">
+      <div class="account-dashboard">
+        <!-- Breadcrumb -->
+        <div class="account-breadcrumb">
+          <button class="linklike" onclick="navigate('home')">Homepage</button>
+          <span>/</span>
+          <span class="breadcrumb-current">My Account</span>
+        </div>
+        <h2 class="account-title">My Account</h2>
+        <div class="account-layout">
+          <!-- Sidebar -->
+          <aside class="account-sidebar" id="accountSidebar">
+            <button class="sidebar-item active" data-tab="details" onclick="switchAccountTab('details')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
+              </svg>
+              My details
+            </button>
+            <button class="sidebar-item" data-tab="address" onclick="switchAccountTab('address')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" />
+                <circle cx="12" cy="9" r="2.5" />
+              </svg>
+              My address book
+            </button>
+            <button class="sidebar-item" data-tab="orders" onclick="switchAccountTab('orders')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M9 3v18M15 9H9" />
+              </svg>
+              My orders
+            </button>
+            <button class="sidebar-item" data-tab="settings" onclick="switchAccountTab('settings')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              Account settings
+            </button>
+          </aside>
+          <!-- Content Area -->
+          <div class="account-content" id="accountContent">
+            <!-- dynamically rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CART / CHECKOUT ============ -->
+    <section class="page" data-page="cart">
+      <div class="page-hero">
+        <span class="eyebrow">Step 1 of 2</span>
+        <h2 style="font-size:clamp(1.9rem,3.4vw,2.4rem)">Your Bag</h2>
+      </div>
+      <div class="cart-page-grid">
+        <div id="cartPageItems"></div>
+        <div class="checkout-box">
+          <h3>Order Summary</h3>
+          <div id="checkoutSummary"></div>
+          <form id="checkoutForm" onsubmit="placeOrder(event)">
+            <div class="form-field" style="margin-top:1.4rem;"><label>Full Name</label><input type="text" required
+                placeholder="Your name"></div>
+            <div class="form-field"><label>Phone</label><input type="tel" id="checkoutPhone" required
+                placeholder="10-digit mobile number" pattern="[0-9]{10}"></div>
+            <div class="form-field"><label>Email (Optional)</label><input type="email" id="checkoutEmail"
+                placeholder="you@example.com"></div>
+            <div class="form-field"><label>Delivery Address</label><textarea id="checkoutAddress" required
+                placeholder="House no, street, city"></textarea></div>
+            <div class="form-field"><label>Pincode</label><input type="text" required placeholder="141002"
+                pattern="[0-9]{6}"></div>
+            <p class="eyebrow" style="margin-top:1.2rem;">Payment Method</p>
+            <div class="pay-methods">
+              <label class="pay-method"><input type="radio" name="pay" checked> Cash on Delivery</label>
+              <label class="pay-method"><input type="radio" name="pay"> UPI</label>
+              <label class="pay-method"><input type="radio" name="pay"> Credit / Debit Card</label>
+            </div>
+            <button class="btn btn--dark btn--full" type="submit" id="placeOrderBtn">Place Order</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CONFIRMATION ============ -->
+    <section class="page" data-page="confirmation">
+      <div class="confirm-box" id="confirmContent"></div>
+    </section>
+
+    <!-- ============ TRACK ORDER ============ -->
+    <section class="page" data-page="track">
+      <div class="track-wrap">
+        <span class="eyebrow">Track Order</span>
+        <h2 style="font-size:clamp(1.9rem,3.4vw,2.4rem)">Where's my jewellery?</h2>
+        <p class="track-sub">Enter the Order ID from your confirmation email or SMS.</p>
+        <div class="track-form">
+          <input id="trackInput" type="text" placeholder="e.g. AJR-10293"
+            onkeydown="if(event.key==='Enter'){doTrack();}">
+          <button class="btn btn--dark" onclick="doTrack()">Track</button>
+        </div>
+        <div id="trackResult"></div>
+      </div>
+    </section>
+
+    <!-- ============ POLICY ============ -->
+    <section class="page" data-page="policy">
+      <div class="policy-wrap" id="policyContent"></div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="page" data-page="faq">
+      <div class="faq-wrap">
+        <div class="page-hero center" style="padding:0 0 2rem;">
+          <span class="eyebrow">Need Help?</span>
+          <h2 style="font-size:clamp(1.9rem,3.4vw,2.4rem)">Frequently Asked</h2>
+        </div>
+        <div id="faqList"></div>
+      </div>
+    </section>
+
+    <!-- ============ ADMIN DASHBOARD ============ -->
+    <section class="page" data-page="admin">
+      <!-- ADMIN LOGIN OVERLAY -->
+      <div class="admin-login-wrap" id="adminLoginWrap">
+        <div class="admin-login-card">
+          <div class="admin-login-brand">
+            <span class="logo-mark" style="color:var(--gold-deep);">
+              <svg viewBox="0 0 48 48" class="logo-diamond">
+                <path d="M24 2 L34 14 L24 46 L14 14 Z" fill="none" stroke="currentColor" stroke-width="2" />
+                <circle cx="24" cy="14" r="2.2" fill="currentColor" />
+              </svg>
+            </span>
+            <div>
+              <span class="admin-login-logo">AJORA</span>
+              <span class="admin-login-tag">— ADMIN PORTAL —</span>
+            </div>
+          </div>
+          <h3 class="admin-login-head">Sign in to Dashboard</h3>
+          <p class="admin-login-sub">Manage orders, inventory, and insights from one place.</p>
+          <form class="admin-login-form" onsubmit="handleAdminLoginSubmit(event)">
+            <div class="form-field">
+              <label>Password</label>
+              <input type="password" id="adminPassword" required placeholder="Enter admin password" minlength="4"
+                autocomplete="current-password">
+            </div>
+            <p class="admin-login-hint">Demo password: <strong>admin123</strong></p>
+            <button class="btn btn--gold btn--full" type="submit" id="adminLoginBtn">Enter Dashboard</button>
+          </form>
+          <button class="admin-login-back" onclick="navigate('home')">← Back to store</button>
+        </div>
+      </div>
+
+      <!-- ADMIN MAIN LAYOUT (shown after login) -->
+      <div class="admin-layout" id="adminLayout" style="display:none;">
+        <button class="admin-hamburger" id="adminHamburger" onclick="toggleAdminSidebar()" aria-label="Open admin menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+        <aside class="admin-sidebar" id="adminSidebar">
+          <div class="admin-sidebar-head">
+            <span class="logo-mark" style="color:var(--gold-light);">
+              <svg viewBox="0 0 48 48" class="logo-diamond">
+                <path d="M24 2 L34 14 L24 46 L14 14 Z" fill="none" stroke="currentColor" stroke-width="2" />
+                <circle cx="24" cy="14" r="2.2" fill="currentColor" />
+              </svg>
+            </span>
+            <div class="admin-sidebar-title">
+              <span class="admin-logo-text">AJORA</span>
+              <span class="admin-logo-tag">ADMIN</span>
+            </div>
+          </div>
+          <nav class="admin-sidebar-nav">
+            <button class="admin-nav-item active" data-admin-tab="overview" onclick="switchAdminTab('overview')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <rect x="3" y="3" width="7" height="9" rx="1.5" />
+                <rect x="14" y="3" width="7" height="5" rx="1.5" />
+                <rect x="14" y="12" width="7" height="9" rx="1.5" />
+                <rect x="3" y="16" width="7" height="5" rx="1.5" />
+              </svg>
+              <span>Dashboard</span>
+            </button>
+            <button class="admin-nav-item" data-admin-tab="products" onclick="switchAdminTab('products')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path
+                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+              <span>Products</span>
+            </button>
+            <button class="admin-nav-item" data-admin-tab="orders" onclick="switchAdminTab('orders')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M6 2l.9 3.5M18 2l-.9 3.5" />
+                <rect x="3" y="5.5" width="18" height="15" rx="2" />
+                <path d="M3 10h18M9 14h3" />
+              </svg>
+              <span>Orders</span>
+            </button>
+            <button class="admin-nav-item" data-admin-tab="users" onclick="switchAdminTab('users')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span>Users</span>
+            </button>
+            <button class="admin-nav-item" data-admin-tab="logs" onclick="switchAdminTab('logs')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="16" y2="17" />
+              </svg>
+              <span>Activity Logs</span>
+            </button>
+          </nav>
+          <div class="admin-sidebar-foot">
+            <div class="admin-whoami" id="adminWhoami">
+              <div class="admin-avatar">A</div>
+              <div>
+                <div class="admin-who-name" id="adminWhoName">Admin</div>
+                <div class="admin-who-role">Store Owner</div>
+              </div>
+            </div>
+            <button class="admin-logout-btn" onclick="handleAdminLogout()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>Log Out</span>
+            </button>
+          </div>
+        </aside>
+        <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop" onclick="toggleAdminSidebar()"></div>
+
+        <main class="admin-main">
+          <!-- OVERVIEW -->
+          <div class="admin-view" id="admin-overview"></div>
+          <!-- PRODUCTS -->
+          <div class="admin-view" id="admin-products" style="display:none;"></div>
+          <!-- ORDERS -->
+          <div class="admin-view" id="admin-orders" style="display:none;"></div>
+          <!-- USERS -->
+          <div class="admin-view" id="admin-users" style="display:none;"></div>
+          <!-- LOGS -->
+          <div class="admin-view" id="admin-logs" style="display:none;"></div>
+        </main>
+      </div>
+    </section>
+
+    <!-- ADMIN GENERIC MODAL -->
+    <div class="admin-modal-overlay" id="adminModal" onclick="closeAdminModal(event)">
+      <div class="admin-modal-card" onclick="event.stopPropagation()">
+        <button class="modal-close-btn admin-modal-close" onclick="closeAdminModal()"
+          aria-label="Close modal">&times;</button>
+        <div class="admin-modal-content" id="adminModalContent"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer site-footer--ref">
+    <div class="footer-grid footer-grid--ref">
+      <div class="footer-brand footer-brand--ref">
+        <a href="#" class="logo logo--footer" onclick="navigate('home');return false;">
+          <span class="logo-mark" style="color:var(--gold-light);">
+            <svg viewBox="0 0 48 48" class="logo-diamond">
+              <path d="M24 2 L34 14 L24 46 L14 14 Z" fill="none" stroke="currentColor" stroke-width="2" />
+              <circle cx="24" cy="14" r="2.2" fill="currentColor" />
+            </svg>
+          </span>
+          <div class="logo-text-wrap">
+            <span class="logo-text" style="font-size:2rem;color:#FBF7F1;">AJORA</span>
+            <span class="logo-tag" style="color:var(--gold-light);">— COLLECTION —</span>
+          </div>
+        </a>
+        <p>Ajora Collection brings you the most beautiful range of artificial jewellery that adds sparkle to every
+          moment.</p>
+        <div class="footer-soc footer-soc--ref">
+          <a href="https://instagram.com/ajoracollection" target="_blank" rel="noopener" aria-label="Instagram"><svg
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="1" />
+            </svg></a>
+          <a href="https://facebook.com/ajoracollection" target="_blank" rel="noopener" aria-label="Facebook"><svg
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M15 8h-2a3 3 0 0 0-3 3v9M9 13h6" />
+            </svg></a>
+          <a href="https://pinterest.com/ajoracollection" target="_blank" rel="noopener" aria-label="Pinterest"><svg
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 17c1-3 1.5-5 1.5-6.8a2.3 2.3 0 0 1 4.5.5c0 1.7-1 3.6-2.5 3.6-1 0-1.7-.7-1.5-1.7" />
+            </svg></a>
+          <a href="https://wa.me/910000000000" target="_blank" rel="noopener" aria-label="WhatsApp"><svg
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M3 21l1.6-4.8A8 8 0 1 1 8.8 19.4z" />
+            </svg></a>
+        </div>
+      </div>
+      <div>
+        <h5>Quick Links</h5>
+        <ul>
+          <li><a href="#" onclick="navigate('home');return false;">Home</a></li>
+          <li><a href="#" onclick="navigate('shop');return false;">Shop</a></li>
+          <li><a href="#" onclick="navigate('collections');return false;">Collections</a></li>
+          <li><a href="#" onclick="navigate('about');return false;">About Us</a></li>
+          <li><a href="#" onclick="navigate('contact');return false;">Contact Us</a></li>
+          <li><a href="#" onclick="navigate('track');return false;">Track Order</a></li>
+          <li><a href="#" onclick="navigate('faq');return false;">FAQs</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Customer Care</h5>
+        <ul>
+          <li><button onclick="goAccount()">My Account</button></li>
+          <li><button onclick="goAccount()">Order History</button></li>
+          <li><a href="#" onclick="navigate('policy','shipping');return false;">Shipping Policy</a></li>
+          <li><a href="#" onclick="navigate('policy','returns');return false;">Return &amp; Refund Policy</a></li>
+          <li><a href="#" onclick="navigate('policy','terms');return false;">Terms &amp; Conditions</a></li>
+          <li><a href="#" onclick="navigate('policy','privacy');return false;">Privacy Policy</a></li>
+        </ul>
+      </div>
+      <div class="footer-news footer-news--ref">
+        <h5>Newsletter</h5>
+        <p>Subscribe to get updates on new arrivals and exclusive offers.</p>
+        <form class="footer-news-form footer-news-form--ref" onsubmit="handleNewsletter(event)">
+          <input type="email" required placeholder="Enter your email">
+          <button type="submit">SUBSCRIBE</button>
+        </form>
+      </div>
+    </div>
+    <div class="footer-bottom footer-bottom--ref">
+      <span>© 2025 Ajora Collection. All Rights Reserved.</span>
+      <div class="pay-icons pay-icons--ref">
+        <span>VISA</span><span>Mastercard</span><span>UPI</span><span>Paytm</span><span>GPay</span>
+      </div>
+      <button class="back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="12" y1="19" x2="12" y2="5" />
+          <polyline points="5 12 12 5 19 12" />
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <script src="js/adminData.js"></script>
+  <script src="js/script.js"></script>
+  <script src="js/adminNav.js"></script>
+  <script src="js/adminCharts.js"></script>
+  <script src="js/adminProducts.js"></script>
+  <script src="js/adminOrders.js"></script>
+  <script src="js/adminUsers.js"></script>
+  <script src="js/adminLogs.js"></script>
+
+  <!-- ============ 3D HERO PIECES (necklace + ring) ============ -->
+  <script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+  <script type="module" src="js/hero3d.js"></script>
+</body>
+
+</html>

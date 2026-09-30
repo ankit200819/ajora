@@ -1,0 +1,42 @@
+const cloudinary = require('cloudinary').v2;
+const { CloudinaryStorage } = require('multer-storage-cloudinary');
+const multer = require('multer');
+
+// Configure Cloudinary SDK with credentials from .env
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key:    process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
+
+// Cloudinary storage — files go to 'ajora-products' folder in your Cloudinary account
+const storage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: 'ajora-products',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'],
+    transformation: [{ quality: 'auto', fetch_format: 'auto' }]
+  }
+});
+
+// File filter (extra safety check before hitting Cloudinary)
+const fileFilter = (req, file, cb) => {
+  const allowed = /jpeg|jpg|png|webp|gif|svg/;
+  const ext = allowed.test(file.originalname.split('.').pop().toLowerCase());
+  const mime = allowed.test(file.mimetype);
+  if (ext && mime) {
+    cb(null, true);
+  } else {
+    cb(new Error('Only image files (JPG, PNG, WEBP, SVG, GIF) are allowed!'));
+  }
+};
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB per file
+  fileFilter
+});
+
+module.exports = upload;
+module.exports.cloudinary = cloudinary;
+

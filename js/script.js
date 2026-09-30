@@ -1,0 +1,1406 @@
+/* ============================================================
+   DATA
+   ============================================================ */
+/* --- STATIC PRODUCTS COMMENTED OUT — add products dynamically instead ---
+const PRODUCTS = [
+  {id:'p1', name:`The Aurelia Necklace Set`, cat:'necklaces', price:2499, badge:'Bestseller', jewel:'necklace', image:'images/1.png', anglesImage:'images/2.png', has3D:true, desc:'Handcrafted 22k gold-plated chain featuring radiant rose heart crystal pendant with matching floral bow bracelet.'},
+  {id:'p2', name:`The Ishaani Choker`, cat:'necklaces', price:2199, badge:'New', jewel:'necklace', image:'images/2.png', desc:'Elegant choker design with intricate detailing and shimmering stones.'},
+  {id:'p3', name:`The Meera Jhumka Earrings`, cat:'earrings', price:1299, badge:'Bestseller', jewel:'earrings', image:'images/3.png', desc:'Traditional jhumka earrings with hand-finished gold polish.'},
+  {id:'p4', name:`The Nazia Chandbali Earrings`, cat:'earrings', price:1499, badge:null, jewel:'earrings', image:'images/4.png', desc:'Moon-shaped chandbali with sparkling crystal accents.'},
+  {id:'p5', name:`Rani Kada, Set of 2`, cat:'bangles', price:1899, badge:'Trending', jewel:'bangle', image:'images/1.png', desc:'Regal kada bangles with gemstone detailing, sold as a pair.'},
+  {id:'p6', name:`The Simran Kangan`, cat:'bangles', price:1599, badge:null, jewel:'bangle', image:'images/2.png', desc:'Delicate kangan bangle set with sparkling stone border.'},
+  {id:'p7', name:`The Zara Solitaire Ring`, cat:'rings', price:999, badge:'New', jewel:'ring', image:'images/3.png', desc:'Signature solitaire brilliance in pure 2-micron gold polish.'},
+  {id:'p8', name:`The Meher Floral Ring`, cat:'rings', price:1099, badge:null, jewel:'ring', image:'images/4.png', desc:'Floral motif ring with hand-set stone detailing.'},
+  {id:'p9', name:`The Noor Tennis Bracelet`, cat:'bracelets', price:1399, badge:'Bestseller', jewel:'bracelet', image:'images/1.png', desc:'Classic tennis bracelet with continuous crystal line.'},
+  {id:'p10', name:`The Alia Charm Bracelet`, cat:'bracelets', price:1199, badge:null, jewel:'bracelet', image:'images/2.png', desc:'Charm bracelet with gold-finished decorative pendants.'},
+];
+const FEATURED_IDS = ['p1','p3','p5','p7','p9'];
+--- END STATIC PRODUCTS --- */
+const PRODUCTS = []; // populated dynamically
+const FEATURED_IDS = [];
+const CATEGORIES = [
+  {id:'earrings', name:'Earrings', jewel:'earrings', blurb:`For the ears that hold court.`},
+  {id:'necklaces', name:'Necklaces', jewel:'necklace', blurb:`Something for the collarbone to remember.`},
+  {id:'bangles', name:'Bangles', jewel:'bangle', blurb:`A little noise with every gesture.`},
+  {id:'rings', name:'Rings', jewel:'ring', blurb:`Small stone, loud statement.`},
+  {id:'bracelets', name:'Bracelets', jewel:'bracelet', blurb:`The everyday kind of special.`},
+];
+const HERO_DATA = [
+  {
+    name: `The Aurelia Necklace Set`,
+    price: `₹2,499`,
+    desc: `Handcrafted 22k gold-plated chain with rose-cut heart gemstone & floral bow bracelet.`,
+    type: 'image',
+    image: `images/1.png`,
+    badge: 'Main Photo View',
+    pillLabel: '✨ Main Photo'
+  },
+  {
+    name: `The Ishaani Choker Collection`,
+    price: `₹2,199`,
+    desc: `Elegant choker design with intricate detailing and shimmering stones for a regal look.`,
+    type: 'image',
+    image: `images/2.png`,
+    badge: 'Signature Piece',
+    pillLabel: '💎 Choker View'
+  },
+  {
+    name: `The Meera Jhumka Earrings`,
+    price: `₹1,299`,
+    desc: `Traditional jhumka earrings with hand-finished 22k gold polish and sparkling drops.`,
+    type: 'image',
+    image: `images/3.png`,
+    isMultiAngle: true,
+    badge: 'Bestseller Earrings',
+    pillLabel: '📐 Jhumka View'
+  },
+  {
+    name: `The Nazia Chandbali Collection`,
+    price: `₹1,499`,
+    desc: `Moon-shaped chandbali with sparkling crystal accents — made to be remembered.`,
+    type: 'image',
+    image: `images/4.png`,
+    badge: 'Chandbali Series',
+    pillLabel: '🌙 Chandbali View'
+  }
+];
+const TESTIMONIALS = [
+  {name:'Priya S.', city:'Ludhiana', quote:`Wore the Aurelia set to my cousin's sangeet — three people asked where it was from before I'd even sat down.`},
+  {name:'Ananya R.', city:'Delhi', quote:`Didn't expect artificial jewellery to feel this substantial. The kada has real weight to it.`},
+  {name:'Meher K.', city:'Pune', quote:`Ordered at midnight, wore it to a wedding two days later. Dispatch was faster than the invite.`},
+];
+const FAQS = [
+  {q:`Do you offer Cash on Delivery?`, a:`Yes — COD is available across India on orders under ₹5,000. Prepaid orders get priority dispatch.`},
+  {q:`Will the gold plating fade?`, a:`Our signature 2-micron gold polish is built to outlast a wedding season with normal wear. Avoid perfume and water directly on the piece for the longest life.`},
+  {q:`What's your return window?`, a:`7 days from delivery, unworn and in original packaging. Earrings are excluded for hygiene reasons unless defective.`},
+  {q:`How do I track my order?`, a:`Use the Track Order page with the ID from your confirmation email or SMS — no account needed.`},
+  {q:`Do you ship outside India?`, a:`Not yet — we're currently focused on serving customers across India, with international shipping on the way.`},
+  {q:`How do I know my size for a bangle?`, a:`Check the size guide on each product page, or message us your wrist measurement on WhatsApp and we'll recommend a fit.`},
+];
+const POLICY = {
+  shipping:{title:'Shipping Policy', body:[
+    `We dispatch every order within 24–48 hours of confirmation. Once shipped, delivery typically takes 3–6 business days depending on your location within India.`,
+    `Orders above ₹999 ship free. Orders below that threshold carry a flat ₹79 shipping fee, calculated at checkout.`,
+    `You'll receive an Order ID by email and SMS the moment your order is placed — use it on our Track Order page to follow its journey.`
+  ]},
+  returns:{title:'Return & Refund Policy', body:[
+    `Not the right fit, or just not the one? You can return most pieces within 7 days of delivery, provided they're unworn and in their original packaging.`,
+    `Earrings are excluded from returns for hygiene reasons unless they arrive damaged or defective.`,
+    `Refunds are processed to your original payment method within 5–7 business days of us receiving the returned item. COD orders are refunded via bank transfer or store credit.`
+  ]},
+  terms:{title:'Terms & Conditions', body:[
+    `By placing an order with Ajora Collection, you agree to provide accurate delivery and contact information so we can fulfil your order without delay.`,
+    `All jewellery is artificial (imitation) and plated — product descriptions clearly state materials and finish. Colours may vary slightly from photos due to screen settings.`,
+    `Prices are listed in Indian Rupees (₹) and are subject to change without notice. Orders already placed are honoured at the price paid.`
+  ]},
+  privacy:{title:'Privacy Policy', body:[
+    `We collect only the information needed to process your order — name, contact details, and delivery address — and never sell it to third parties.`,
+    `Payment details are handled securely by our payment partners; Ajora Collection does not store your card information.`,
+    `You can request a copy of your data or ask us to delete your account at any time by writing to hello@ajoracollection.in.`
+  ]},
+};
+const STEPS = ['Order Placed','Confirmed','Packed','Shipped','Out for Delivery','Delivered'];
+const ORDERS = {
+  'AJR-10293': { items:[{name:'Rani Kada, Set of 2', qty:1, price:1899},{name:'The Zara Solitaire Ring', qty:1, price:999}], total:2898, placedOn:'24 Aug 2026', status:4, mine:false }
+};
+const FREE_SHIP = 999;
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let cart = {};
+let isLoggedIn = false;
+let currentUserName = '';
+let currentFilter = 'all';
+let searchQuery = '';
+let jewelUid = 0;
+
+/* ============================================================
+   JEWEL SVG GENERATOR
+   ============================================================ */
+function jewel(type, accent){
+  const id = 'jg' + (jewelUid++);
+  accent = accent || '#6E2A2A';
+  const gold = `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#E9D2A0"/><stop offset="55%" stop-color="#B8935A"/><stop offset="100%" stop-color="#7C5B31"/></linearGradient>`;
+  let inner = '';
+  if(type === 'necklace'){
+    inner = `<path d="M40 58 Q120 128 200 58" fill="none" stroke="url(#${id})" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.5 8"/>
+      <polygon points="120,116 146,152 120,188 94,152" fill="url(#${id})" stroke="${accent}" stroke-width="1.5"/>
+      <polygon points="120,116 146,152 120,152" fill="rgba(255,255,255,.4)"/>
+      <polygon points="72,70 84,84 72,98 60,84" fill="url(#${id})"/>
+      <polygon points="168,70 180,84 168,98 156,84" fill="url(#${id})"/>`;
+  } else if(type === 'earrings'){
+    inner = `<g transform="translate(72,46)">
+        <circle r="7" fill="url(#${id})"/>
+        <path d="M0 7 Q -5 30 0 42" stroke="url(#${id})" stroke-width="2.5" fill="none"/>
+        <polygon points="0,42 16,60 0,78 -16,60" fill="url(#${id})" stroke="${accent}" stroke-width="1.2"/>
+        <circle cy="92" r="4" fill="url(#${id})"/>
+      </g>
+      <g transform="translate(168,46)">
+        <circle r="7" fill="url(#${id})"/>
+        <path d="M0 7 Q 5 30 0 42" stroke="url(#${id})" stroke-width="2.5" fill="none"/>
+        <polygon points="0,42 16,60 0,78 -16,60" fill="url(#${id})" stroke="${accent}" stroke-width="1.2"/>
+        <circle cy="92" r="4" fill="url(#${id})"/>
+      </g>`;
+  } else if(type === 'bangle'){
+    inner = `<circle cx="120" cy="120" r="68" fill="none" stroke="url(#${id})" stroke-width="10"/>
+      <circle cx="188" cy="120" r="5" fill="${accent}"/>
+      <circle cx="163.1" cy="168.1" r="5" fill="${accent}"/>
+      <circle cx="120" cy="188" r="5" fill="${accent}"/>
+      <circle cx="76.9" cy="168.1" r="5" fill="${accent}"/>
+      <circle cx="52" cy="120" r="5" fill="${accent}"/>
+      <circle cx="76.9" cy="71.9" r="5" fill="${accent}"/>
+      <circle cx="120" cy="52" r="5" fill="${accent}"/>
+      <circle cx="163.1" cy="71.9" r="5" fill="${accent}"/>`;
+  } else if(type === 'ring'){
+    inner = `<path d="M82 158 A38 38 0 1 0 158 158" fill="none" stroke="url(#${id})" stroke-width="9"/>
+      <polygon points="120,58 150,92 120,126 90,92" fill="url(#${id})" stroke="${accent}" stroke-width="1.5"/>
+      <polygon points="120,58 150,92 120,92" fill="rgba(255,255,255,.4)"/>`;
+  } else if(type === 'bracelet'){
+    inner = `<path d="M40 130 Q120 100 200 130" fill="none" stroke="url(#${id})" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="58" cy="125" r="6" fill="url(#${id})"/>
+      <circle cx="89" cy="112" r="6" fill="url(#${id})"/>
+      <circle cx="120" cy="108" r="6" fill="url(#${id})"/>
+      <circle cx="151" cy="112" r="6" fill="url(#${id})"/>
+      <circle cx="182" cy="125" r="6" fill="url(#${id})"/>`;
+  }
+  return `<svg viewBox="0 0 240 240" class="jewel-svg" aria-hidden="true"><defs>${gold}</defs>${inner}</svg>`;
+}
+window.jewel = jewel; // exposed so the 3D module script can fall back to flat art if WebGL init ever fails
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function money(n){ return '₹' + n.toLocaleString('en-IN'); }
+function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+function formatDate(d){ return d.toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'}); }
+let toastTimer;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 2800);
+}
+
+/* ============================================================
+   NAVIGATION / ROUTER
+   ============================================================ */
+function navigate(pageId, param){
+  if(pageId === 'account' && !isLoggedIn){
+    pageId = 'login';
+    document.getElementById('authNotice').style.display = 'block';
+  }
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const target = document.querySelector(`.page[data-page="${pageId}"]`);
+  if(!target) return;
+  target.classList.add('active');
+  window.scrollTo({top:0, left:0, behavior:'auto'});
+  closeDrawer(); closeSearch(); closeMobileNav();
+
+  if(pageId === 'shop'){ if(param){ currentFilter = param; } renderShop(); }
+  if(pageId === 'collections'){ renderCollections(); }
+  if(pageId === 'policy'){ renderPolicy(param || 'shipping'); }
+  if(pageId === 'track'){ if(param){ document.getElementById('trackInput').value = param; doTrack(); } else { document.getElementById('trackResult').innerHTML=''; document.getElementById('trackInput').value=''; } }
+  if(pageId === 'account'){ renderAccount(); }
+  if(pageId === 'cart'){ renderCartPage(); }
+
+  document.querySelectorAll('.main-nav a').forEach(a=>{
+    a.classList.toggle('active', a.dataset.page === pageId);
+  });
+}
+
+/* ============================================================
+   MOBILE NAV / SEARCH / DRAWER TOGGLES
+   ============================================================ */
+function toggleMobileNav(){ document.getElementById('mainNav').classList.toggle('open'); }
+function closeMobileNav(){ document.getElementById('mainNav').classList.remove('open'); }
+function toggleSearch(){
+  const el = document.getElementById('searchOverlay');
+  el.classList.toggle('open');
+  if(el.classList.contains('open')){ setTimeout(()=>document.getElementById('searchInput').focus(), 100); }
+}
+function closeSearch(){ document.getElementById('searchOverlay').classList.remove('open'); }
+function doSearch(){
+  searchQuery = document.getElementById('searchInput').value.trim();
+  currentFilter = 'all';
+  navigate('shop');
+  closeSearch();
+}
+function toggleDrawer(){
+  const open = document.getElementById('cartDrawer').classList.toggle('open');
+  document.getElementById('drawerBackdrop').classList.toggle('open', open);
+}
+function closeDrawer(){
+  document.getElementById('cartDrawer').classList.remove('open');
+  document.getElementById('drawerBackdrop').classList.remove('open');
+}
+function goAccount(){
+  if(isLoggedIn){ navigate('account'); } else { navigate('login'); }
+}
+
+/* ============================================================
+   CART LOGIC
+   ============================================================ */
+function addToCart(id){
+  cart[id] = (cart[id] || 0) + 1;
+  updateCartUI();
+  const btn = document.querySelector(`.btn-add[data-id="${id}"]`);
+  if(btn){ btn.textContent = 'Added ✓'; btn.classList.add('added'); setTimeout(()=>{ btn.textContent='Add to Cart'; btn.classList.remove('added'); }, 1400); }
+  document.getElementById('cartDrawer').classList.add('open');
+  document.getElementById('drawerBackdrop').classList.add('open');
+}
+function changeQty(id, delta){
+  cart[id] = (cart[id] || 0) + delta;
+  if(cart[id] <= 0) delete cart[id];
+  updateCartUI();
+}
+function cartCount(){ return Object.values(cart).reduce((a,b)=>a+b, 0); }
+function cartSubtotal(){
+  return Object.entries(cart).reduce((sum,[id,qty])=>{
+    const p = PRODUCTS.find(x=>x.id===id);
+    return sum + (p ? p.price*qty : 0);
+  }, 0);
+}
+function cartRow(id, big){
+  const p = PRODUCTS.find(x=>x.id===id);
+  const qty = cart[id];
+  if(!p) return '';
+  const visual = p.image ? `<img src="${p.image}" alt="${p.name}" class="cart-thumb-img">` : jewel(p.jewel);
+  return `<div class="cart-row ${big?'cart-row--big':''}">
+    <div class="cart-row-visual">${visual}</div>
+    <div class="cart-row-info">
+      <h4>${p.name}</h4>
+      <p class="cart-row-cat">${capitalize(p.cat)}</p>
+      <div class="qty-stepper">
+        <button onclick="changeQty('${p.id}',-1)" aria-label="Decrease quantity">−</button>
+        <span>${qty}</span>
+        <button onclick="changeQty('${p.id}',1)" aria-label="Increase quantity">+</button>
+      </div>
+    </div>
+    <div class="cart-row-price">
+      <span>${money(p.price*qty)}</span>
+      <button class="cart-row-remove" onclick="changeQty('${p.id}',${-qty})">Remove</button>
+    </div>
+  </div>`;
+}
+function updateCartUI(){
+  const count = cartCount();
+  const badge = document.getElementById('cartBadge');
+  badge.textContent = count;
+  badge.style.display = count > 0 ? 'flex' : 'none';
+
+  const ids = Object.keys(cart);
+  const sub = cartSubtotal();
+
+  const shipEl = document.getElementById('drawerShip');
+  const remain = Math.max(0, FREE_SHIP - sub);
+  shipEl.innerHTML = remain > 0
+    ? `Add ${money(remain)} more for free shipping<div class="drawer-ship-bar"><span style="width:${Math.min(100,(sub/FREE_SHIP)*100)}%"></span></div>`
+    : `✓ You've unlocked free shipping<div class="drawer-ship-bar"><span style="width:100%"></span></div>`;
+
+  const bodyEl = document.getElementById('drawerBody');
+  bodyEl.innerHTML = ids.length
+    ? ids.map(id=>cartRow(id,false)).join('')
+    : `<div class="empty-state"><p>Your bag is empty.</p><button class="btn btn--outline" onclick="navigate('shop')">Start Shopping</button></div>`;
+
+  const footEl = document.getElementById('drawerFoot');
+  footEl.innerHTML = ids.length
+    ? `<div class="drawer-subtotal"><span>Subtotal</span><span>${money(sub)}</span></div>
+       <button class="btn btn--dark btn--full" onclick="navigate('cart')">View Bag &amp; Checkout</button>`
+    : '';
+
+  if(document.querySelector('.page[data-page="cart"]').classList.contains('active')){
+    renderCartPage();
+  }
+}
+function renderCartPage(){
+  const ids = Object.keys(cart);
+  const itemsEl = document.getElementById('cartPageItems');
+  itemsEl.innerHTML = ids.length
+    ? ids.map(id=>cartRow(id,true)).join('')
+    : `<div class="empty-state"><p>Your bag is empty — let's fix that.</p><button class="btn btn--dark" onclick="navigate('shop')">Browse Jewellery</button></div>`;
+
+  const sub = cartSubtotal();
+  const ship = sub === 0 ? 0 : (sub >= FREE_SHIP ? 0 : 79);
+  const total = sub + ship;
+  document.getElementById('checkoutSummary').innerHTML = `
+    <div class="checkout-line"><span>Subtotal</span><span>${money(sub)}</span></div>
+    <div class="checkout-line"><span>Shipping</span><span>${ship===0 ? 'Free' : money(ship)}</span></div>
+    <div class="checkout-line total"><span>Total</span><span>${money(total)}</span></div>`;
+
+  document.getElementById('placeOrderBtn').disabled = ids.length === 0;
+}
+
+/* ============================================================
+   CHECKOUT / ORDERS & BACKEND API INTEGRATION
+   ============================================================ */
+const API_BASE_URL = window.API_BASE_URL || 'http://localhost:5000/api';
+
+async function placeOrder(e){
+  e.preventDefault();
+  if(cartCount() === 0) return;
+  const form = document.getElementById('checkoutForm');
+  const placeBtn = document.getElementById('placeOrderBtn');
+
+  let nameVal = '', phoneVal='', emailVal='', addrVal='', pinVal='', payVal='Cash on Delivery';
+  try {
+    const inputs = form.querySelectorAll('input, textarea');
+    inputs.forEach(inp => {
+      if(inp.type === 'radio'){
+        if(inp.checked){
+          const lbl = inp.closest('label');
+          if(lbl) payVal = lbl.textContent.trim();
+        }
+        return;
+      }
+      const lab = inp.closest('.form-field');
+      const labTxt = lab ? lab.querySelector('label') : null;
+      const key = ((labTxt ? labTxt.textContent.trim().toLowerCase() : '') + ' ' + (inp.placeholder || '') + ' ' + (inp.id || '')).toLowerCase();
+      if(key.includes('name')) nameVal = inp.value;
+      else if(key.includes('phone') || key.includes('mobile')) phoneVal = inp.value;
+      else if(key.includes('email')) emailVal = inp.value;
+      else if(key.includes('address') || key.includes('delivery')) addrVal = inp.value;
+      else if(key.includes('pin')) pinVal = inp.value;
+    });
+  } catch(err){}
+
+  const items = Object.entries(cart).map(([id,qty])=>{
+    const p = PRODUCTS.find(x=>x.id===id) || { name: 'Item', price: 0 };
+    return { name: p.name, qty, price: p.price, productId: p.id };
+  });
+  const sub = cartSubtotal();
+  const ship = sub >= FREE_SHIP ? 0 : 79;
+  const total = sub + ship;
+
+  // Prepare order payload for Node.js backend
+  const orderPayload = {
+    customerName: nameVal || (currentUserName || 'Guest Customer'),
+    customerPhone: phoneVal || '9999999999',
+    customerEmail: emailVal || '',
+    deliveryAddress: {
+      fullAddress: addrVal ? `${addrVal}, Pincode: ${pinVal || 'N/A'}` : 'N/A',
+      street: addrVal,
+      pincode: pinVal
+    },
+    products: items,
+    subtotal: sub,
+    shippingFee: ship,
+    totalAmount: total,
+    paymentMethod: payVal
+  };
+
+  let orderId = 'AJR-' + Math.floor(10000 + Math.random()*89999);
+
+  if (placeBtn) {
+    placeBtn.disabled = true;
+    placeBtn.textContent = 'Placing Order & Notifying...';
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(orderPayload)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.order && data.order.orderId) {
+        orderId = data.order.orderId;
+      }
+    }
+  } catch (apiErr) {
+    console.warn('Backend server offline or unreachable, order stored locally:', apiErr);
+  } finally {
+    if (placeBtn) {
+      placeBtn.disabled = false;
+      placeBtn.textContent = 'Place Order';
+    }
+  }
+
+  ORDERS[orderId] = {
+    items,
+    total,
+    placedOn: formatDate(new Date()),
+    status: 0,
+    mine: true,
+    customer: {
+      name: nameVal || (currentUserName || 'Guest Customer'),
+      phone: phoneVal || '—',
+      email: emailVal || '—',
+      address: addrVal || '—',
+      pincode: pinVal || '—',
+      payMethod: payVal
+    }
+  };
+
+  items.forEach(it => {
+    try { if(typeof adjustStock === 'function') adjustStock(it.productId, -it.qty); } catch(e){}
+  });
+  cart = {};
+  updateCartUI();
+  try { syncWindowGlobals && syncWindowGlobals(); } catch(e){}
+  renderConfirmation(orderId, ORDERS[orderId]);
+  navigate('confirmation');
+}
+
+function renderConfirmation(orderId, order){
+  document.getElementById('confirmContent').innerHTML = `
+    <div class="confirm-check">✓</div>
+    <span class="eyebrow" style="text-align:center;">Order Confirmed</span>
+    <h2>Thank you — it's on its way to being made beautiful.</h2>
+    <p class="confirm-id">Order ID: <strong>${orderId}</strong></p>
+    <p class="confirm-total">Total: ${money(order.total)} · Placed ${order.placedOn}</p>
+    <div class="confirm-actions">
+      <button class="btn btn--dark" onclick="navigate('track','${orderId}')">Track This Order</button>
+      <button class="btn btn--outline" onclick="navigate('shop')">Continue Shopping</button>
+    </div>`;
+}
+
+/* ============================================================
+   TRACK ORDER
+   ============================================================ */
+async function doTrack(){
+  const idRaw = document.getElementById('trackInput').value.trim().toUpperCase();
+  const result = document.getElementById('trackResult');
+  if(!idRaw){ result.innerHTML = `<p class="track-empty">Enter an order ID to see its status.</p>`; return; }
+
+  let order = ORDERS[idRaw];
+  if(!order){
+    result.innerHTML = `<p class="track-empty">Searching order #${idRaw}...</p>`;
+    try {
+      const res = await fetch(`${API_BASE_URL}/orders/${idRaw}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.order) {
+          const bo = data.order;
+          const statusMap = { 'New Order': 0, 'Processing': 1, 'Shipped': 2, 'Delivered': 3, 'Cancelled': 0 };
+          order = {
+            items: bo.products || [],
+            total: bo.totalAmount,
+            placedOn: formatDate(new Date(bo.createdAt || Date.now())),
+            status: statusMap[bo.status] !== undefined ? statusMap[bo.status] : 0,
+            customer: {
+              name: bo.customerName,
+              phone: bo.customerPhone,
+              address: bo.deliveryAddress?.fullAddress || '',
+              payMethod: bo.paymentMethod
+            }
+          };
+          ORDERS[idRaw] = order;
+        }
+      }
+    } catch(e){}
+  }
+
+  if(!order){
+    result.innerHTML = `<div class="track-empty">
+      <p>We couldn't find an order with ID <strong>${idRaw}</strong>.</p>
+      <p class="track-hint">Try <button class="linklike" onclick="document.getElementById('trackInput').value='AJR-10293';doTrack();">AJR-10293</button> to see a sample.</p>
+    </div>`;
+    return;
+  }
+  result.innerHTML = `
+    <div class="track-card">
+      <div class="track-meta"><span>Placed ${order.placedOn}</span><span>${money(order.total)}</span></div>
+      <div class="stepper">
+        ${STEPS.map((s,i)=>`<div class="step ${i<=order.status?'done':''} ${i===order.status?'current':''}">
+          <span class="step-dot"></span><span class="step-label">${s}</span>
+        </div>`).join('')}
+      </div>
+      <div class="track-items">
+        ${order.items.map(it=>`<div class="track-item"><span>${it.name} × ${it.qty}</span><span>${money(it.price*it.qty)}</span></div>`).join('')}
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+let currentUserEmail = '';
+let currentUserMobile = '';
+let otpCode = '';
+let otpTimerInterval = null;
+let pendingAuthAction = ''; // 'login' or 'signup'
+let currentAccountTab = 'details';
+let loginMethod = 'email'; // 'email' or 'mobile'
+
+// User profile data (persisted in memory)
+let userProfile = {
+  firstName: '',
+  lastName: '',
+  email: '',
+  mobile: '',
+  birthDate: '',
+  addresses: [],
+  newsletter: true
+};
+
+function switchAuthTab(tab){
+  const tabLogin = document.getElementById('tabLogin');
+  const tabSignup = document.getElementById('tabSignup');
+  const tabAdmin = document.getElementById('tabAdmin');
+
+  if(tabLogin) tabLogin.classList.toggle('active', tab==='login');
+  if(tabSignup) tabSignup.classList.toggle('active', tab==='signup');
+  if(tabAdmin) tabAdmin.classList.toggle('active', tab==='admin');
+
+  const loginForm = document.getElementById('loginForm');
+  const signupForm = document.getElementById('signupForm');
+  const adminForm = document.getElementById('adminAuthForm');
+
+  if(loginForm) loginForm.style.display = tab==='login' ? 'block' : 'none';
+  if(signupForm) signupForm.style.display = tab==='signup' ? 'block' : 'none';
+  if(adminForm) adminForm.style.display = tab==='admin' ? 'block' : 'none';
+}
+
+function handleAdminPageLogin(e){
+  e.preventDefault();
+  const input = document.getElementById('loginAdminPassword');
+  const pass = input ? input.value : '';
+
+  if(pass !== 'admin123'){
+    if(input){
+      input.style.borderColor = 'var(--garnet)';
+      input.classList.add('shake');
+      setTimeout(()=>{ input.classList.remove('shake'); }, 450);
+      input.value = '';
+      input.focus();
+    }
+    toast('Incorrect admin password.');
+    return;
+  }
+
+  try { if(typeof adminLogin === 'function') adminLogin('Admin'); } catch(err){}
+  toast('Welcome to the Admin Dashboard!');
+  if(typeof unlockDashboard === 'function') unlockDashboard();
+  navigate('admin');
+}
+
+function switchLoginMethod(method){
+  loginMethod = method;
+  document.getElementById('methodEmail').classList.toggle('active', method==='email');
+  document.getElementById('methodMobile').classList.toggle('active', method==='mobile');
+  document.getElementById('loginEmailField').style.display = method==='email' ? 'block' : 'none';
+  document.getElementById('loginMobileField').style.display = method==='mobile' ? 'block' : 'none';
+
+  // Toggle required attribute so only active field is required
+  document.getElementById('loginEmail').required = method==='email';
+  document.getElementById('loginMobile').required = method==='mobile';
+}
+
+function generateOtp(){
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+function handleLogin(e){
+  e.preventDefault();
+  const password = document.getElementById('loginPassword').value;
+
+  // Check if admin is logging in through standard form
+  const emailInput = document.getElementById('loginEmail');
+  const emailVal = emailInput ? emailInput.value.trim().toLowerCase() : '';
+  if((emailVal === 'admin' || emailVal === 'admin@ajoracollection.com' || emailVal === 'admin@ajora.com') && password === 'admin123'){
+    try { if(typeof adminLogin === 'function') adminLogin('Admin'); } catch(err){}
+    toast('Welcome to the Admin Dashboard!');
+    if(typeof unlockDashboard === 'function') unlockDashboard();
+    navigate('admin');
+    return;
+  }
+
+  if(password.length < 8){
+    toast('Password must be at least 8 characters.');
+    return;
+  }
+
+  if(loginMethod === 'email'){
+    const email = document.getElementById('loginEmail').value;
+    if(!email){ toast('Please enter your email.'); return; }
+    currentUserEmail = email;
+    currentUserMobile = '';
+    pendingAuthAction = 'login';
+    showOtpModal('email', email);
+  } else {
+    const mobile = document.getElementById('loginMobile').value;
+    if(!mobile){ toast('Please enter your mobile number.'); return; }
+    currentUserMobile = mobile;
+    currentUserEmail = '';
+    pendingAuthAction = 'login';
+    showOtpModal('mobile', mobile);
+  }
+}
+
+function handleSignup(e){
+  e.preventDefault();
+  const name = document.getElementById('signupName').value;
+  const email = document.getElementById('signupEmail').value;
+  const mobile = document.getElementById('signupMobile').value;
+  const password = document.getElementById('signupPassword').value;
+
+  if(password.length < 8){
+    toast('Password must be at least 8 characters.');
+    return;
+  }
+
+  const parts = name.trim().split(/\s+/);
+  userProfile.firstName = parts[0] || '';
+  userProfile.lastName = parts.slice(1).join(' ') || '';
+  currentUserName = name;
+  currentUserEmail = email;
+  currentUserMobile = mobile;
+  userProfile.email = email;
+  userProfile.mobile = mobile;
+  pendingAuthAction = 'signup';
+  // Signup always sends to email
+  showOtpModal('email', email);
+}
+
+function showOtpModal(method, contact){
+  otpCode = generateOtp();
+  console.log('OTP Code (demo):', otpCode); // For demo purposes
+  const overlay = document.getElementById('otpOverlay');
+
+  if(method === 'email'){
+    const masked = contact.replace(/(.{2})(.*)(@.*)/, '$1***$3');
+    document.getElementById('otpSubtext').textContent = `We've sent a 6-digit code to ${masked}.`;
+  } else {
+    const masked = contact.length > 6 ? contact.slice(0, 4) + '****' + contact.slice(-2) : contact;
+    document.getElementById('otpSubtext').textContent = `We've sent a 6-digit code to ${masked}.`;
+  }
+
+  document.getElementById('otpError').style.display = 'none';
+  overlay.classList.add('open');
+
+  // Clear inputs
+  document.querySelectorAll('.otp-digit').forEach(inp => { inp.value = ''; });
+  setTimeout(() => document.querySelector('.otp-digit[data-idx="0"]').focus(), 200);
+
+  // Start resend timer
+  startOtpTimer();
+}
+
+function closeOtp(){
+  document.getElementById('otpOverlay').classList.remove('open');
+  clearInterval(otpTimerInterval);
+}
+
+function startOtpTimer(){
+  let seconds = 30;
+  const timerEl = document.getElementById('otpTimer');
+  const resendBtn = document.getElementById('otpResendBtn');
+  resendBtn.disabled = true;
+  resendBtn.style.opacity = '0.4';
+  timerEl.textContent = `(${seconds}s)`;
+
+  clearInterval(otpTimerInterval);
+  otpTimerInterval = setInterval(() => {
+    seconds--;
+    timerEl.textContent = `(${seconds}s)`;
+    if(seconds <= 0){
+      clearInterval(otpTimerInterval);
+      timerEl.textContent = '';
+      resendBtn.disabled = false;
+      resendBtn.style.opacity = '1';
+    }
+  }, 1000);
+}
+
+function resendOtp(){
+  otpCode = generateOtp();
+  console.log('New OTP Code (demo):', otpCode);
+  toast('New code sent!');
+  startOtpTimer();
+  document.querySelectorAll('.otp-digit').forEach(inp => { inp.value = ''; });
+  document.querySelector('.otp-digit[data-idx="0"]').focus();
+}
+
+function verifyOtp(){
+  const entered = Array.from(document.querySelectorAll('.otp-digit')).map(i => i.value).join('');
+  if(entered.length < 6){
+    document.getElementById('otpError').textContent = 'Please enter the complete 6-digit code.';
+    document.getElementById('otpError').style.display = 'block';
+    return;
+  }
+  if(entered !== otpCode){
+    document.getElementById('otpError').textContent = 'Invalid code. Please try again.';
+    document.getElementById('otpError').style.display = 'block';
+    document.querySelectorAll('.otp-digit').forEach(inp => { inp.value = ''; });
+    document.querySelector('.otp-digit[data-idx="0"]').focus();
+    return;
+  }
+
+  // OTP correct — complete auth
+  closeOtp();
+  isLoggedIn = true;
+  document.getElementById('authNotice').style.display = 'none';
+
+  if(pendingAuthAction === 'signup'){
+    try {
+      if(typeof registerUser === 'function'){
+        registerUser({
+          firstName: userProfile.firstName,
+          lastName: userProfile.lastName,
+          email: userProfile.email,
+          mobile: userProfile.mobile
+        });
+      }
+    } catch(e){}
+    toast('Account created — welcome to Ajora!');
+  } else {
+    // For login, populate profile from stored data if empty
+    if(!userProfile.email) userProfile.email = currentUserEmail;
+    if(!userProfile.mobile) userProfile.mobile = currentUserMobile;
+    toast('Welcome back!');
+  }
+
+  navigate('account');
+}
+
+// OTP digit input auto-advance
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.otp-digit').forEach(input => {
+    input.addEventListener('input', (e) => {
+      const val = e.target.value.replace(/\D/g, '');
+      e.target.value = val;
+      if(val && e.target.dataset.idx < 5){
+        const next = document.querySelector(`.otp-digit[data-idx="${parseInt(e.target.dataset.idx)+1}"]`);
+        if(next) next.focus();
+      }
+    });
+    input.addEventListener('keydown', (e) => {
+      if(e.key === 'Backspace' && !e.target.value && e.target.dataset.idx > 0){
+        const prev = document.querySelector(`.otp-digit[data-idx="${parseInt(e.target.dataset.idx)-1}"]`);
+        if(prev){ prev.focus(); prev.value = ''; }
+      }
+    });
+    // Allow paste
+    input.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const paste = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0,6);
+      paste.split('').forEach((ch, i) => {
+        const digit = document.querySelector(`.otp-digit[data-idx="${i}"]`);
+        if(digit) digit.value = ch;
+      });
+      const lastIdx = Math.min(paste.length, 5);
+      const lastDigit = document.querySelector(`.otp-digit[data-idx="${lastIdx}"]`);
+      if(lastDigit) lastDigit.focus();
+    });
+  });
+});
+
+function handleLogout(){
+  isLoggedIn = false;
+  currentUserName = '';
+  currentUserEmail = '';
+  currentUserMobile = '';
+  toast('Signed out.');
+  navigate('home');
+}
+
+/* ============================================================
+   ACCOUNT DASHBOARD
+   ============================================================ */
+function switchAccountTab(tab){
+  currentAccountTab = tab;
+  document.querySelectorAll('.sidebar-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
+  renderAccount();
+}
+
+function renderAccount(){
+  const wrap = document.getElementById('accountContent');
+  const mine = Object.entries(ORDERS).filter(([id,o])=>o.mine);
+
+  if(currentAccountTab === 'details'){
+    wrap.innerHTML = renderDetailsTab();
+  } else if(currentAccountTab === 'address'){
+    wrap.innerHTML = renderAddressTab();
+  } else if(currentAccountTab === 'orders'){
+    wrap.innerHTML = renderOrdersTab(mine);
+  } else if(currentAccountTab === 'settings'){
+    wrap.innerHTML = renderSettingsTab();
+  }
+}
+
+function renderDetailsTab(){
+  return `
+    <h3 class="acct-section-title">My details</h3>
+
+    <div class="acct-block">
+      <h4 class="acct-block-title">Personal Information</h4>
+      <div class="acct-form-row">
+        <div class="acct-form-field">
+          <label for="profFirstName">First Name</label>
+          <input type="text" id="profFirstName" value="${userProfile.firstName}" placeholder="Your first name">
+        </div>
+        <div class="acct-form-field">
+          <label for="profLastName">Last Name</label>
+          <input type="text" id="profLastName" value="${userProfile.lastName}" placeholder="Your last name">
+        </div>
+      </div>
+      <div class="acct-form-row">
+        <div class="acct-form-field">
+          <label for="profBirthDate">Birth Date</label>
+          <input type="date" id="profBirthDate" value="${userProfile.birthDate}" placeholder="dd/mm/yy">
+        </div>
+      </div>
+      <div class="acct-form-single">
+        <div class="acct-form-field">
+          <label for="profPhone">Phone Number</label>
+          <input type="tel" id="profPhone" value="${userProfile.mobile}" placeholder="9876543210">
+          <span class="field-hint">Keep 10-digit format with no spaces and dashes.</span>
+        </div>
+      </div>
+      <button class="btn btn--dark acct-save-btn" onclick="savePersonalInfo()">Save</button>
+    </div>
+
+    <div class="acct-block">
+      <h4 class="acct-block-title">E-mail address</h4>
+      <div class="acct-form-single">
+        <div class="acct-form-field">
+          <label for="profEmail">E-mail Address</label>
+          <input type="email" id="profEmail" value="${userProfile.email}" placeholder="you@example.com">
+        </div>
+      </div>
+      <button class="btn btn--dark acct-save-btn" onclick="saveEmail()">Save</button>
+    </div>
+
+    <div class="acct-block">
+      <h4 class="acct-block-title">Change Password</h4>
+      <div class="acct-form-single">
+        <div class="acct-form-field">
+          <label for="profCurrentPass">Current Password</label>
+          <input type="password" id="profCurrentPass" placeholder="••••••••">
+        </div>
+      </div>
+      <div class="acct-form-row">
+        <div class="acct-form-field">
+          <label for="profNewPass">New Password</label>
+          <input type="password" id="profNewPass" placeholder="Minimum 8 characters" minlength="8">
+        </div>
+        <div class="acct-form-field">
+          <label for="profConfirmPass">Confirm Password</label>
+          <input type="password" id="profConfirmPass" placeholder="Repeat new password" minlength="8">
+        </div>
+      </div>
+      <button class="btn btn--dark acct-save-btn" onclick="savePassword()">Update Password</button>
+    </div>
+  `;
+}
+
+function renderAddressTab(){
+  const cards = userProfile.addresses.length ? userProfile.addresses.map((addr, i) => `
+    <div class="address-card ${i===0 ? 'default' : ''}">
+      ${i===0 ? '<span class="address-badge">Default</span>' : ''}
+      <p class="address-name">${addr.name}</p>
+      <p>${addr.line1}</p>
+      ${addr.line2 ? `<p>${addr.line2}</p>` : ''}
+      <p>${addr.city}, ${addr.state} ${addr.pin}</p>
+      <p>${addr.phone}</p>
+      <div class="address-actions">
+        <button onclick="editAddress(${i})">Edit</button>
+        <button onclick="deleteAddress(${i})">Delete</button>
+        ${i!==0 ? `<button onclick="setDefaultAddress(${i})">Set as default</button>` : ''}
+      </div>
+    </div>
+  `).join('') : '';
+
+  return `
+    <h3 class="acct-section-title">My address book</h3>
+    <div class="address-grid">
+      ${cards}
+      <button class="add-address-btn" onclick="addNewAddress()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add new address
+      </button>
+    </div>
+  `;
+}
+
+function renderOrdersTab(mine){
+  return `
+    <h3 class="acct-section-title">My orders</h3>
+    ${mine.length ? `<div class="orders-list">${mine.map(([id,o])=>`
+      <div class="order-card">
+        <div><p class="order-id">${id}</p><p class="order-date">${o.placedOn} · ${o.items.length} item${o.items.length>1?'s':''}</p></div>
+        <div class="order-right"><span>${money(o.total)}</span><button class="btn btn--outline btn--small" onclick="navigate('track','${id}')">Track</button></div>
+      </div>`).join('')}</div>`
+      : `<div class="empty-state"><p>No orders yet — your future favourites will show up here.</p><button class="btn btn--dark" onclick="navigate('shop')">Start Shopping</button></div>`}
+  `;
+}
+
+function renderSettingsTab(){
+  return `
+    <h3 class="acct-section-title">Account settings</h3>
+
+    <div class="acct-block">
+      <h4 class="acct-block-title">Newsletter Preferences</h4>
+      <div class="acct-form-field" style="flex-direction:row;align-items:center;gap:.8rem;margin-bottom:1.2rem;">
+        <input type="checkbox" id="profNewsletter" ${userProfile.newsletter ? 'checked' : ''} style="width:auto;accent-color:var(--gold-deep);">
+        <label for="profNewsletter" style="text-transform:none;font-weight:500;font-size:.9rem;">Receive monthly newsletter and exclusive offers</label>
+      </div>
+      <button class="btn btn--dark acct-save-btn" onclick="saveNewsletter()">Save Preferences</button>
+    </div>
+
+    <div class="acct-block">
+      <h4 class="acct-block-title">Account Actions</h4>
+      <button class="btn btn--outline" onclick="handleLogout()">Sign Out</button>
+    </div>
+
+    <div class="settings-danger">
+      <h4>Danger Zone</h4>
+      <p>Permanently delete your account and all associated data. This action cannot be undone.</p>
+      <button class="btn btn--outline" style="border-color:var(--garnet);color:var(--garnet);" onclick="if(confirm('Are you sure you want to delete your account?')){ handleLogout(); toast('Account deleted.'); }">Delete Account</button>
+    </div>
+  `;
+}
+
+// Profile save handlers
+function savePersonalInfo(){
+  userProfile.firstName = document.getElementById('profFirstName').value;
+  userProfile.lastName = document.getElementById('profLastName').value;
+  userProfile.birthDate = document.getElementById('profBirthDate').value;
+  userProfile.mobile = document.getElementById('profPhone').value;
+  currentUserName = (userProfile.firstName + ' ' + userProfile.lastName).trim();
+  toast('Personal information saved.');
+}
+function saveEmail(){
+  userProfile.email = document.getElementById('profEmail').value;
+  toast('Email address updated.');
+}
+function savePassword(){
+  const newPass = document.getElementById('profNewPass').value;
+  const confirmPass = document.getElementById('profConfirmPass').value;
+  if(newPass.length < 8){ toast('Password must be at least 8 characters.'); return; }
+  if(newPass !== confirmPass){ toast('Passwords do not match.'); return; }
+  toast('Password updated successfully.');
+  document.getElementById('profCurrentPass').value = '';
+  document.getElementById('profNewPass').value = '';
+  document.getElementById('profConfirmPass').value = '';
+}
+function saveNewsletter(){
+  userProfile.newsletter = document.getElementById('profNewsletter').checked;
+  toast('Preferences saved.');
+}
+
+// Address management
+function addNewAddress(){
+  const name = prompt('Full name:');
+  if(!name) return;
+  const line1 = prompt('Address line 1:');
+  if(!line1) return;
+  const line2 = prompt('Address line 2 (optional):') || '';
+  const city = prompt('City:');
+  if(!city) return;
+  const state = prompt('State:');
+  if(!state) return;
+  const pin = prompt('PIN code:');
+  if(!pin) return;
+  const phone = prompt('Phone number:');
+  if(!phone) return;
+  userProfile.addresses.push({name, line1, line2, city, state, pin, phone});
+  toast('Address added.');
+  renderAccount();
+}
+function editAddress(idx){
+  const addr = userProfile.addresses[idx];
+  const name = prompt('Full name:', addr.name);
+  if(!name) return;
+  addr.name = name;
+  addr.line1 = prompt('Address line 1:', addr.line1) || addr.line1;
+  addr.line2 = prompt('Address line 2:', addr.line2) || '';
+  addr.city = prompt('City:', addr.city) || addr.city;
+  addr.state = prompt('State:', addr.state) || addr.state;
+  addr.pin = prompt('PIN code:', addr.pin) || addr.pin;
+  addr.phone = prompt('Phone:', addr.phone) || addr.phone;
+  toast('Address updated.');
+  renderAccount();
+}
+function deleteAddress(idx){
+  if(confirm('Delete this address?')){
+    userProfile.addresses.splice(idx, 1);
+    toast('Address removed.');
+    renderAccount();
+  }
+}
+function setDefaultAddress(idx){
+  const [addr] = userProfile.addresses.splice(idx, 1);
+  userProfile.addresses.unshift(addr);
+  toast('Default address updated.');
+  renderAccount();
+}
+
+/* ============================================================
+   FORMS: CONTACT / NEWSLETTER
+   ============================================================ */
+function handleContact(e){
+  e.preventDefault();
+  toast("Message sent — we'll get back within 24 hours.");
+  e.target.reset();
+}
+function handleNewsletter(e){
+  e.preventDefault();
+  toast('Subscribed! Welcome to the inner circle.');
+  e.target.reset();
+}
+
+/* ============================================================
+   FAQ ACCORDION
+   ============================================================ */
+function toggleFAQ(i){
+  document.querySelectorAll('.faq-item').forEach((el,idx)=>{
+    if(idx===i){ el.classList.toggle('open'); } else { el.classList.remove('open'); }
+  });
+}
+
+/* ============================================================
+   POLICY
+   ============================================================ */
+function renderPolicy(slug){
+  const data = POLICY[slug] || POLICY.shipping;
+  document.getElementById('policyContent').innerHTML = `
+    <span class="eyebrow">Legal</span>
+    <h2 style="font-size:clamp(1.7rem,3vw,2.2rem);margin-bottom:1.4rem;">${data.title}</h2>
+    ${data.body.map(p=>`<p>${p}</p>`).join('')}`;
+}
+
+/* ============================================================
+   PRODUCT / CATEGORY RENDERING
+   ============================================================ */
+function productCard(p){
+  const visualContent = p.image 
+    ? `<img src="${p.image}" alt="${p.name}" class="card-photo-img" loading="lazy">` 
+    : jewel(p.jewel);
+  
+  const angleBadge = p.anglesImage 
+    ? `<span class="badge-3d-hint" title="3D & Multi-Angle available">3D + All Sides</span>`
+    : '';
+
+  return `<div class="card tilt" data-cat="${p.cat}" onclick="${p.image ? `openProductDetail('${p.id}')` : ''}">
+    <div class="card-visual card-bg-${p.cat}">
+      ${p.badge ? `<span class="badge badge-${p.badge.toLowerCase()}">${p.badge}</span>` : ''}
+      ${angleBadge}
+      ${visualContent}
+    </div>
+    <div class="card-body">
+      <p class="card-cat">${capitalize(p.cat)}</p>
+      <h3 class="card-name">${p.name}</h3>
+      <div class="card-row">
+        <span class="card-price">${money(p.price)}</span>
+        <button class="btn-add" data-id="${p.id}" onclick="event.stopPropagation();addToCart('${p.id}')" aria-label="Add ${p.name} to cart">Add to Cart</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderShop(){
+  const pillsEl = document.getElementById('filterPills');
+  pillsEl.innerHTML = ['all', ...CATEGORIES.map(c=>c.id)].map(id=>{
+    const label = id === 'all' ? 'All' : CATEGORIES.find(c=>c.id===id).name;
+    return `<button class="pill ${currentFilter===id?'active':''}" onclick="setFilter('${id}')">${label}</button>`;
+  }).join('');
+
+  let list = currentFilter === 'all' ? PRODUCTS.slice() : PRODUCTS.filter(p=>p.cat===currentFilter);
+  if(searchQuery){ list = list.filter(p=>p.name.toLowerCase().includes(searchQuery.toLowerCase())); }
+  const sort = document.getElementById('sortSelect') ? document.getElementById('sortSelect').value : 'featured';
+  if(sort === 'low') list.sort((a,b)=>a.price-b.price);
+  if(sort === 'high') list.sort((a,b)=>b.price-a.price);
+
+  const grid = document.getElementById('shopGrid');
+  grid.innerHTML = list.length
+    ? list.map(productCard).join('')
+    : `<div class="empty-state" style="grid-column:1/-1;"><p>No pieces match "${searchQuery}". Try another search or category.</p><button class="btn btn--outline" onclick="searchQuery='';setFilter('all');">Clear Filters</button></div>`;
+  bindTilts();
+}
+function setFilter(id){ currentFilter = id; searchQuery=''; renderShop(); }
+function renderCollections(){
+  document.getElementById('collectionsGrid').innerHTML = CATEGORIES.map(c=>`
+    <div class="collection-tile tilt" onclick="navigate('shop','${c.id}')">
+      <div class="collection-visual">${jewel(c.jewel)}</div>
+      <h3>${c.name}</h3>
+      <p>${c.blurb}</p>
+      <span class="tile-link">Explore →</span>
+    </div>`).join('');
+  bindTilts();
+}
+
+/* ============================================================
+   TILT (3D HOVER)
+   ============================================================ */
+function bindTilts(){
+  document.querySelectorAll('.tilt').forEach(el=>{
+    if(el._tiltBound) return;
+    el._tiltBound = true;
+    el.addEventListener('mousemove', tiltMove);
+    el.addEventListener('mouseleave', tiltLeave);
+  });
+}
+function tiltMove(e){
+  const el = e.currentTarget;
+  const r = el.getBoundingClientRect();
+  const px = (e.clientX - r.left)/r.width - 0.5;
+  const py = (e.clientY - r.top)/r.height - 0.5;
+  el.style.transform = `perspective(700px) rotateX(${(-py*7).toFixed(2)}deg) rotateY(${(px*9).toFixed(2)}deg) translateY(-2px)`;
+}
+function tiltLeave(e){ e.currentTarget.style.transform = ''; }
+
+/* ============================================================
+   HERO SCROLL STAGE & VIEW SWITCHER
+   ============================================================ */
+let currentHeroIdx = 0;
+
+function buildHero(){
+  const viewSwitch = document.getElementById('heroViewSwitch');
+  viewSwitch.innerHTML = HERO_DATA.map((h,i)=>`
+    <button class="view-pill ${i===0?'active':''}" onclick="switchHeroView(${i})" data-idx="${i}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      ${h.pillLabel}
+    </button>
+  `).join('');
+
+  const visual = document.getElementById('heroVisual');
+  visual.innerHTML = HERO_DATA.map((h,i)=>{
+    if(h.type === 'image'){
+      return `
+        <div class="jewel-piece jewel-piece--img" data-i="${i}" style="opacity:${i===0?1:0}; transform:translateY(${i===0?'0':'18px'}) scale(${i===0?'1':'0.95'});">
+          <div class="stage-spot"></div>
+          <div class="stage-pedestal"></div>
+          <div class="hero-img-wrap ${h.isMultiAngle ? 'hero-img-wrap--angles' : ''}" onclick="openProductDetail('p${i+1}', '${h.isMultiAngle ? 'angles' : 'main'}')" title="Click to view full resolution">
+            <img src="${h.image}" alt="${h.name}" class="hero-showcase-img" loading="eager" onerror="this.style.opacity='0.3'">
+            ${h.isMultiAngle 
+              ? `<span class="angles-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg> All Sides View</span>` 
+              : `<span class="zoom-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg> High-Res View</span>`}
+          </div>
+        </div>`;
+    } else {
+      return `
+        <div class="jewel-piece" data-i="${i}" style="opacity:${i===0?1:0}; transform:translateY(${i===0?'0':'18px'}) scale(${i===0?'1':'0.95'});">
+          <div class="stage-spot"></div>
+          <div class="stage-pedestal"></div>
+          <div class="jewel-inner">
+            <canvas class="jewel-canvas" data-type="${h.jewel}" aria-label="${h.name}, drag to spin"></canvas>
+          </div>
+          <div class="canvas-3d-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l6.73-6.73"/></svg> Drag to spin 3D piece</div>
+        </div>`;
+    }
+  }).join('');
+
+  document.getElementById('heroRail').innerHTML = HERO_DATA.map((h,i)=>`<span class="rail-dash ${i===0?'active':''}" onclick="switchHeroView(${i})" style="cursor:pointer;" title="${h.name}"></span>`).join('');
+  if(window.initHero3D) window.initHero3D();
+}
+
+function switchHeroView(idx){
+  currentHeroIdx = idx;
+  const pieces = document.querySelectorAll('.jewel-piece');
+  if(!pieces.length) return;
+
+  pieces.forEach((el, i)=>{
+    el.style.opacity = i === idx ? 1 : 0;
+    el.style.transform = i === idx ? 'translateY(0) scale(1)' : 'translateY(18px) scale(0.95)';
+  });
+
+  const h = HERO_DATA[idx];
+  document.getElementById('heroCaptionName').textContent = h.name;
+  document.getElementById('heroCaptionPrice').textContent = h.price;
+  const descEl = document.getElementById('heroCaptionDesc');
+  if(descEl && h.desc) descEl.textContent = h.desc;
+
+  document.querySelectorAll('.view-pill').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.idx) === idx);
+  });
+  document.querySelectorAll('.rail-dash').forEach((d, i) => d.classList.toggle('active', i === idx));
+}
+
+function onHeroScroll(){
+  const homeActive = document.querySelector('.page[data-page="home"]').classList.contains('active');
+  if(!homeActive) return;
+  const heroWrap = document.getElementById('heroWrap');
+  const pieces = document.querySelectorAll('.jewel-piece');
+  if(!pieces.length) return;
+  if(window.matchMedia('(max-width:760px)').matches) return;
+  const rect = heroWrap.getBoundingClientRect();
+  const total = heroWrap.offsetHeight - window.innerHeight;
+  if(total <= 0) return;
+  let progress = Math.min(Math.max(-rect.top / total, 0), 0.999);
+  if(window.__hero3D) window.__hero3D.scrollProgress = progress;
+  const seg = 1 / pieces.length;
+  const idx = Math.min(Math.floor(progress/seg), pieces.length-1);
+  const local = (progress - idx*seg) / seg;
+  const fadeStart = 0.65;
+
+  pieces.forEach((el,i)=>{
+    if(i === idx){
+      const ownFade = local > fadeStart ? 1 - (local - fadeStart) / (1 - fadeStart) : 1;
+      el.style.opacity = ownFade.toFixed(3);
+      const lift = Math.sin(local * Math.PI) * 6;
+      const zoom = 1 + Math.sin(local * Math.PI) * 0.015;
+      el.style.transform = `translateY(${-lift.toFixed(1)}px) scale(${zoom.toFixed(3)})`;
+    } else if(i === idx + 1){
+      const entry = local > fadeStart ? (local - fadeStart) / (1 - fadeStart) : 0;
+      el.style.opacity = entry.toFixed(3);
+      const drop = (1 - entry) * 18;
+      const shink = 1 - (1 - entry) * 0.03;
+      el.style.transform = `translateY(${drop.toFixed(1)}px) scale(${shink.toFixed(3)})`;
+    } else {
+      el.style.opacity = 0;
+      el.style.transform = 'translateY(18px) scale(0.97)';
+    }
+  });
+
+  const h = HERO_DATA[idx];
+  document.getElementById('heroCaptionName').textContent = h.name;
+  document.getElementById('heroCaptionPrice').textContent = h.price;
+  const descEl = document.getElementById('heroCaptionDesc');
+  if(descEl && h.desc) descEl.textContent = h.desc;
+
+  document.querySelectorAll('.view-pill').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.idx) === idx);
+  });
+  document.querySelectorAll('.rail-dash').forEach((d,i)=>d.classList.toggle('active', i===idx));
+}
+
+function initMobileHeroAutoplay(){
+  if(!window.matchMedia('(max-width:760px)').matches) return;
+  let idx = 0;
+  const pieces = document.querySelectorAll('.jewel-piece');
+  if(!pieces.length) return;
+  setInterval(()=>{
+    switchHeroView(idx);
+    idx = (idx+1) % pieces.length;
+  }, 3600);
+}
+
+/* ============================================================
+   PRODUCT DETAIL & MULTI-ANGLE LIGHTBOX MODAL
+   ============================================================ */
+function openProductDetail(productId, initialTab){
+  const p = PRODUCTS.find(x => x.id === productId);
+  if(!p) return;
+  initialTab = initialTab || 'main';
+
+  const modal = document.getElementById('productModal');
+  const content = document.getElementById('productModalContent');
+
+  content.innerHTML = `
+    <div class="modal-grid">
+      <div>
+        <div class="modal-view-main" id="modalMainDisplay">
+          <img id="modalMainImg" src="${initialTab === 'angles' && p.anglesImage ? p.anglesImage : (p.image || '')}" alt="${p.name}">
+        </div>
+        ${p.anglesImage ? `
+          <div class="modal-tabs">
+            <button class="modal-tab-btn ${initialTab==='main'?'active':''}" onclick="setModalTab('main','${p.id}')">✨ Product Photo</button>
+            <button class="modal-tab-btn ${initialTab==='angles'?'active':''}" onclick="setModalTab('angles','${p.id}')">📐 All Sides (360° Breakdown)</button>
+          </div>
+        ` : ''}
+      </div>
+      <div class="modal-info">
+        <span class="eyebrow">${capitalize(p.cat)}</span>
+        <h3>${p.name}</h3>
+        <p class="modal-price">${money(p.price)}</p>
+        <p class="modal-desc">${p.desc || 'Hand-finished luxury artificial jewellery crafted with 2-micron 22k gold polish.'}</p>
+        <ul class="modal-features">
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> 22k Gold Micron Polish (Anti-Tarnish)</li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Tested for Comfort &amp; Everyday Wear</li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Dispatched in 24-48 Hours with Free Shipping</li>
+        </ul>
+        <button class="btn btn--dark btn--full" onclick="addToCart('${p.id}');closeProductModal();">Add to Bag · ${money(p.price)}</button>
+      </div>
+    </div>
+  `;
+
+  modal.classList.add('open');
+}
+
+function setModalTab(tab, productId){
+  const p = PRODUCTS.find(x => x.id === productId);
+  if(!p) return;
+  document.querySelectorAll('.modal-tab-btn').forEach(btn => {
+    btn.classList.toggle('active', (tab === 'main' && btn.textContent.includes('Product Photo')) || (tab === 'angles' && btn.textContent.includes('All Sides')));
+  });
+  const img = document.getElementById('modalMainImg');
+  if(img){
+    img.src = tab === 'angles' && p.anglesImage ? p.anglesImage : (p.image || '');
+  }
+}
+
+function closeProductModal(e){
+  const modal = document.getElementById('productModal');
+  if(!e || e.target === modal || e.target.classList.contains('modal-close-btn')){
+    modal.classList.remove('open');
+  }
+}
+
+/* ============================================================
+   STATIC DATA SECTIONS
+   ============================================================ */
+const TRUST_ITEMS = [
+  {icon:`<path d="M12 2l2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5z M12 5.2 L13.7 9.5 L18 11 L13.7 12.5 L12 16.8 L10.3 12.5 L6 11 L10.3 9.5 Z"/>`, title:'PREMIUM QUALITY', sub:'Finest Quality', body:'Artificial Jewellery'},
+  {icon:`<path d="M12 1v4 M5 5h14v14H5z M8 11h.01 M16 11h.01 M12 11h.01 M12 14v5 M9 17c0-1.5 3-2 3-3"/>`, title:'AFFORDABLE PRICES', sub:'Stylish Looks at', body:'Best Prices'},
+  {icon:`<rect x="1" y="7" width="15" height="11" rx="1.5"/><path d="M16 10h5l3 2.5V18h-8z M16 10h-2"/><circle cx="6.5" cy="20.5" r="2"/><circle cx="19" cy="20.5" r="2"/>`, title:'FAST DELIVERY', sub:'Quick & Safe', body:'Delivery'},
+  {icon:`<path d="M12 2l8 3.5v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9v-6z M9 12l2 2 4-4"/>`, title:'SECURE SHOPPING', sub:'100% Safe & Secure', body:'Payments'},
+];
+
+/* ============================================================
+   INIT
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.getElementById('trustGrid').innerHTML = TRUST_ITEMS.map(t=>`
+    <div class="trust-item2">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg>
+      <div>
+        <h4>${t.title}</h4>
+        <p class="trust-sub">${t.sub}</p>
+        <p class="trust-body">${t.body}</p>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('homeCatGrid').innerHTML = CATEGORIES.map((c,i)=>{
+    const img = ['images/3.png','images/1.png','images/2.png','images/3.png','images/4.png'][i];
+    return `
+    <a href="#" class="cat-card2 tilt" onclick="navigate('shop','${c.id}');return false;">
+      <div class="cat-card2-img">
+        <img src="${img}" alt="${c.name}" class="cat-card2-img-src" onerror="this.outerHTML='${jewel(c.jewel)}'">
+      </div>
+      <div class="cat-card2-foot">
+        <h4>${c.name}</h4>
+        <span>Shop Now →</span>
+      </div>
+    </a>`;
+  }).join('');
+
+  document.getElementById('bestGrid').innerHTML = FEATURED_IDS.map(id=>productCard(PRODUCTS.find(p=>p.id===id))).join('');
+
+  document.getElementById('craftJewel').innerHTML = jewel('ring');
+
+  document.getElementById('testimonialGrid').innerHTML = TESTIMONIALS.map(t=>`
+    <div class="testimonial">
+      <p class="t-quote">"${t.quote}"</p>
+      <p class="t-name">${t.name} <span>· ${t.city}</span></p>
+    </div>`).join('');
+
+  document.getElementById('faqList').innerHTML = FAQS.map((f,i)=>`
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFAQ(${i})"><span>${f.q}</span><span class="faq-chevron">⌄</span></button>
+      <div class="faq-a" id="faqA${i}"><p>${f.a}</p></div>
+    </div>`).join('');
+
+  renderShop();
+  renderCollections();
+  renderPolicy('shipping');
+  bindTilts();
+  updateCartUI();
+
+  const home = document.querySelector('.page[data-page="home"]');
+  const homeActive = home && home.classList.contains('active');
+  if(homeActive){
+    const oldHero = document.getElementById('heroWrap');
+    if(oldHero){
+      window.addEventListener('scroll', ()=>requestAnimationFrame(onHeroScroll), {passive:true});
+      window.addEventListener('resize', onHeroScroll);
+      buildHero();
+      onHeroScroll();
+      initMobileHeroAutoplay();
+    }
+  }
+});
