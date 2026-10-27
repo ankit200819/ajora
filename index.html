@@ -836,6 +836,11 @@
     </div>
   </footer>
 
+  <script>
+    window.API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? 'http://localhost:5000/api'
+      : '/api';
+  </script>
   <script src="js/adminData.js"></script>
   <script src="js/script.js"></script>
   <script src="js/adminNav.js"></script>
