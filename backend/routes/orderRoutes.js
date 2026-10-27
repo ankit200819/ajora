@@ -12,20 +12,21 @@ const {
   validateStatusUpdate
 } = require('../middleware/validateOrder');
 const { orderLimiter } = require('../middleware/rateLimiter');
+const { verifyAdminToken } = require('../middleware/auth');
 
 // POST /api/orders - Create a new order (with rate limiting & payload validation)
 router.post('/', orderLimiter, validateOrderPayload, createOrder);
 
-// GET /api/orders - Get all orders (supports filtering by ?status, ?search, pagination)
-router.get('/', getOrders);
+// GET /api/orders - Get all orders (admin only)
+router.get('/', verifyAdminToken, getOrders);
 
 // GET /api/orders/:id - Get specific order by orderId (e.g. AJR-84920) or _id
 router.get('/:id', getOrderById);
 
-// PUT /api/orders/:id/status - Update order status (e.g. New Order -> Shipped)
-router.put('/:id/status', validateStatusUpdate, updateOrderStatus);
+// PUT /api/orders/:id/status - Update order status (admin only)
+router.put('/:id/status', verifyAdminToken, validateStatusUpdate, updateOrderStatus);
 
-// DELETE /api/orders/:id - Delete or cancel an order
-router.delete('/:id', deleteOrder);
+// DELETE /api/orders/:id - Delete or cancel an order (admin only)
+router.delete('/:id', verifyAdminToken, deleteOrder);
 
 module.exports = router;

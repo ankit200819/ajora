@@ -71,7 +71,7 @@ async function createOrder(req, res, next) {
           sku: dbProduct.sku,
           name: dbProduct.name,
           qty: item.qty,
-          price: item.price || dbProduct.price,
+          price: dbProduct.price,
           image: (dbProduct.images && dbProduct.images[0]) || item.image || ''
         });
       } else {
@@ -79,7 +79,7 @@ async function createOrder(req, res, next) {
           productId: item.productId || 'PRD-CUSTOM',
           name: item.name,
           qty: item.qty,
-          price: item.price,
+          price: Number(item.price) || 0,
           image: item.image || ''
         });
       }
@@ -87,10 +87,8 @@ async function createOrder(req, res, next) {
 
     // 2. Calculate subtotal and total
     const calculatedSubtotal = enrichedProducts.reduce((acc, item) => acc + (item.price * item.qty), 0);
-    const finalShippingFee = typeof shippingFee === 'number' ? shippingFee : (calculatedSubtotal >= 999 ? 0 : 79);
-    const finalTotalAmount = typeof totalAmount === 'number' && totalAmount > 0 
-      ? totalAmount 
-      : calculatedSubtotal + finalShippingFee;
+    const finalShippingFee = calculatedSubtotal >= 999 ? 0 : 79;
+    const finalTotalAmount = calculatedSubtotal + finalShippingFee;
 
     // 3. Normalize delivery address structure
     let normalizedAddress;

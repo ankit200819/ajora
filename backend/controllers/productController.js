@@ -18,11 +18,11 @@ async function getPublicProducts(req, res, next) {
     }
 
     if (search && search.trim()) {
-      const q = search.trim();
+      const safe = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       query.$or = [
-        { name: { $regex: q, $options: 'i' } },
-        { description: { $regex: q, $options: 'i' } },
-        { category: { $regex: q, $options: 'i' } }
+        { name: { $regex: safe, $options: 'i' } },
+        { description: { $regex: safe, $options: 'i' } },
+        { category: { $regex: safe, $options: 'i' } }
       ];
     }
 

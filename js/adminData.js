@@ -73,7 +73,8 @@
       const dateStr = formatDateENIN(daysAgo(back));
       const combo = pick(productCombos);
       const items = combo.map(([pid,qty]) => {
-        const p = PRODUCT_BY_NAME[DEFAULT_PRODUCTS.find(x=>x.id===pid).name] || DEFAULT_PRODUCTS.find(x=>x.id===pid);
+        const found = DEFAULT_PRODUCTS.find(x=>x.id===pid);
+        const p = found ? (PRODUCT_BY_NAME[found.name] || found) : { name: 'Jewellery Item', price: 999 };
         return {name: p.name, qty, price: p.price, productId: pid};
       });
       const sub = items.reduce((s,it)=>s+it.price*it.qty,0);
