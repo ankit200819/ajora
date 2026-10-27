@@ -539,19 +539,15 @@ let userProfile = {
 function switchAuthTab(tab){
   const tabLogin = document.getElementById('tabLogin');
   const tabSignup = document.getElementById('tabSignup');
-  const tabAdmin = document.getElementById('tabAdmin');
 
   if(tabLogin) tabLogin.classList.toggle('active', tab==='login');
   if(tabSignup) tabSignup.classList.toggle('active', tab==='signup');
-  if(tabAdmin) tabAdmin.classList.toggle('active', tab==='admin');
 
   const loginForm = document.getElementById('loginForm');
   const signupForm = document.getElementById('signupForm');
-  const adminForm = document.getElementById('adminAuthForm');
 
   if(loginForm) loginForm.style.display = tab==='login' ? 'block' : 'none';
   if(signupForm) signupForm.style.display = tab==='signup' ? 'block' : 'none';
-  if(adminForm) adminForm.style.display = tab==='admin' ? 'block' : 'none';
 }
 
 function handleAdminPageLogin(e){
@@ -597,13 +593,11 @@ function handleLogin(e){
   e.preventDefault();
   const password = document.getElementById('loginPassword').value;
 
-  // Check if admin is logging in through standard form
+  // Check if admin is attempting login through customer form
   const emailInput = document.getElementById('loginEmail');
   const emailVal = emailInput ? emailInput.value.trim().toLowerCase() : '';
-  if((emailVal === 'admin' || emailVal === 'admin@ajoracollection.com' || emailVal === 'admin@ajora.com') && password === 'admin123'){
-    try { if(typeof adminLogin === 'function') adminLogin('Admin'); } catch(err){}
-    toast('Welcome to the Admin Dashboard!');
-    if(typeof unlockDashboard === 'function') unlockDashboard();
+  if(emailVal === 'admin' || emailVal === 'admin@ajoracollection.com' || emailVal === 'admin@ajora.com'){
+    toast('Redirecting to secure Admin Portal...');
     navigate('admin');
     return;
   }
