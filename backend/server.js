@@ -68,8 +68,8 @@ if (process.env.NODE_ENV === 'development') {
 // Global General Rate Limiter
 app.use('/api', apiLimiter);
 
-// Health Check Endpoint
-app.get('/api/health', (req, res) => {
+// Health Check Endpoint (supports both /api/health and /health)
+const healthHandler = (req, res) => {
   const dbStatus = mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected';
   res.status(200).json({
     success: true,
@@ -84,14 +84,18 @@ app.get('/api/health', (req, res) => {
       !process.env.WHATSAPP_PHONE_NUMBER_ID.includes('YOUR_PHONE')
     )
   });
-});
+};
+app.get('/api/health', healthHandler);
+app.get('/health', healthHandler);
 
-// API Routes
-app.use('/api/products', productRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/admin/auth', adminAuthRoutes);
-app.use('/api/admin/products', adminProductRoutes);
-app.use('/api/upload', uploadRoutes);
+// API Routes (supports both direct server and Vercel serverless prefixing)
+['/api', ''].forEach(prefix => {
+  app.use(`${prefix}/products`, productRoutes);
+  app.use(`${prefix}/orders`, orderRoutes);
+  app.use(`${prefix}/admin/auth`, adminAuthRoutes);
+  app.use(`${prefix}/admin/products`, adminProductRoutes);
+  app.use(`${prefix}/upload`, uploadRoutes);
+});
 
 // Fallback & Error Handlers
 app.use(notFoundHandler);
