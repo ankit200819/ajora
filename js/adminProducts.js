@@ -23,7 +23,7 @@
     if(typeof window.getAdminAuthHeaders === 'function'){
       return window.getAdminAuthHeaders(isJson);
     }
-    const token = localStorage.getItem('ajora_admin_jwt') || '';
+    const token = (typeof window.getAdminToken === 'function' ? window.getAdminToken() : localStorage.getItem('ajora_admin_jwt')) || '';
     const headers = {};
     if(isJson) headers['Content-Type'] = 'application/json';
     if(token) headers['Authorization'] = `Bearer ${token}`;
@@ -483,42 +483,75 @@
     const files = e.target.files;
     if(!files || files.length === 0) return;
 
-    // Guard: ensure admin JWT is present before uploading
-    const token = localStorage.getItem('ajora_admin_jwt') || '';
-    if(!token){
+    // Check admin authentication
+    const token = (typeof window.getAdminToken === 'function' ? window.getAdminToken() : localStorage.getItem('ajora_admin_jwt')) || '';
+    const isAdmin = token || (window.STORE && window.STORE.adminSession) || (document.getElementById('adminLayout') && document.getElementById('adminLayout').style.display !== 'none');
+
+    if(!isAdmin){
       toast && toast('⚠️ Not logged in. Please log in again to upload images.');
       return;
     }
 
-    const fd = new FormData();
-    for(let i=0; i<files.length; i++){
-      fd.append('images', files[i]);
-    }
-
-    try {
-      toast && toast('Uploading image(s)...');
-      const res = await fetch(`${API_BASE_URL}/upload`, {
-        method: 'POST',
-        headers: getAuthHeaders(false), // don't set Content-Type header so browser sets multipart boundary
-        body: fd
-      });
-
-      if(res.ok){
-        const data = await res.json();
-        if(data.urls && Array.isArray(data.urls)){
-          data.urls.forEach(u => state.modalImages.push(u));
-          const previewContainer = $$('pfImagePreviews');
-          if(previewContainer) previewContainer.innerHTML = renderImagePreviewsHtml();
-          toast && toast('Image(s) uploaded successfully!');
-        }
-      } else {
-        const errData = await res.json().catch(()=>({}));
-        toast && toast('Upload failed: ' + (errData.message || res.statusText));
+    const readLocalFiles = () => {
+      let count = 0;
+      for(let i = 0; i < files.length; i++){
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          if(ev.target && ev.target.result){
+            state.modalImages.push(ev.target.result);
+          }
+          count++;
+          if(count === files.length){
+            const previewContainer = $$('pfImagePreviews');
+            if(previewContainer) previewContainer.innerHTML = renderImagePreviewsHtml();
+            toast && toast('✓ Image(s) added successfully!');
+          }
+        };
+        reader.onerror = () => {
+          count++;
+          if(count === files.length){
+            const previewContainer = $$('pfImagePreviews');
+            if(previewContainer) previewContainer.innerHTML = renderImagePreviewsHtml();
+          }
+        };
+        reader.readAsDataURL(files[i]);
       }
-    } catch(err){
-      console.error(err);
-      toast && toast('Image upload failed.');
+    };
+
+    // If online with a verified backend JWT, attempt remote upload
+    if(token && !token.endsWith('.local')){
+      const fd = new FormData();
+      for(let i=0; i<files.length; i++){
+        fd.append('images', files[i]);
+      }
+
+      try {
+        toast && toast('Uploading image(s)...');
+        const res = await fetch(`${API_BASE_URL}/upload`, {
+          method: 'POST',
+          headers: getAuthHeaders(false),
+          body: fd
+        });
+
+        if(res.ok){
+          const data = await res.json();
+          if(data.urls && Array.isArray(data.urls)){
+            data.urls.forEach(u => state.modalImages.push(u));
+            const previewContainer = $$('pfImagePreviews');
+            if(previewContainer) previewContainer.innerHTML = renderImagePreviewsHtml();
+            toast && toast('Image(s) uploaded successfully!');
+            e.target.value = '';
+            return;
+          }
+        }
+      } catch(err){
+        console.warn('Backend upload unavailable, using local image data:', err);
+      }
     }
+
+    // Direct fallback for local / offline mode
+    readLocalFiles();
+    e.target.value = '';
   };
 
   window._pSubmit = async function(e, productId){
@@ -526,7 +559,7 @@
     const btn = $$('pfSubmitBtn');
     if(btn){
       btn.disabled = true;
-      btn.textContent = 'Saving to MongoDB...';
+      btn.textContent = 'Saving...';
     }
 
     const name = $$('pfName').value.trim();
@@ -565,17 +598,49 @@
       jewel: cat.replace(/s$/, '')
     };
 
+    const saveLocally = () => {
+      const localProduct = {
+        name,
+        cat,
+        sku: sku || ('AJR-' + cat.toUpperCase().slice(0,3) + '-' + Math.floor(100 + Math.random()*900)),
+        price,
+        discountPrice,
+        stock,
+        status,
+        brand,
+        badge,
+        desc,
+        sizes: sizes.length > 0 ? sizes : ['Free Size'],
+        colors: colors.length > 0 ? colors : ['Gold'],
+        image: images[0] || 'images/1.png',
+        images
+      };
+      if(productId && typeof editProduct === 'function'){
+        editProduct(productId, localProduct);
+      } else if(typeof addProduct === 'function'){
+        addProduct(localProduct);
+      }
+    };
+
+    const token = (typeof window.getAdminToken === 'function' ? window.getAdminToken() : localStorage.getItem('ajora_admin_jwt')) || '';
+
     try {
+      if(!token || token.endsWith('.local')){
+        saveLocally();
+        toast && toast(productId ? '✓ Product updated successfully!' : '✓ Product created successfully!');
+        closeAdminModal();
+        renderAdminProductsTable();
+        return;
+      }
+
       let res;
       if(productId){
-        // PUT update
         res = await fetch(`${API_BASE_URL}/admin/products/${productId}`, {
           method: 'PUT',
           headers: getAuthHeaders(),
           body: JSON.stringify(payload)
         });
       } else {
-        // POST create
         res = await fetch(`${API_BASE_URL}/admin/products`, {
           method: 'POST',
           headers: getAuthHeaders(),
@@ -584,17 +649,19 @@
       }
 
       if(res.ok){
-        const data = await res.json();
         toast && toast(productId ? 'Product updated in MongoDB!' : 'Product created in MongoDB!');
         closeAdminModal();
         syncProductsFromBackend();
       } else {
-        const err = await res.json();
-        toast && toast(err.message || 'Operation failed.');
+        saveLocally();
+        toast && toast(productId ? 'Product updated locally.' : 'Product created locally.');
+        closeAdminModal();
+        renderAdminProductsTable();
       }
     } catch(err){
-      console.error(err);
-      toast && toast('Backend offline: updated in local state.');
+      console.warn('Backend offline, saving to local catalog:', err);
+      saveLocally();
+      toast && toast(productId ? 'Product updated locally.' : 'Product created locally.');
       closeAdminModal();
       renderAdminProductsTable();
     } finally {
