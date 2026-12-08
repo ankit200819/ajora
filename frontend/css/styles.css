@@ -363,6 +363,7 @@ section.block{padding:5.5rem 0;}
 .btn-add{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--espresso);padding:.6rem 1rem;border-radius:4px;transition:all 220ms var(--ease);white-space:nowrap;background:transparent;color:var(--espresso);cursor:pointer;}
 .btn-add:hover{background:var(--espresso);color:#FFFFFF;border-color:var(--espresso);box-shadow:0 4px 12px -2px rgba(28,25,23,.25);transform:translateY(-1px);}
 .btn-add.added{background:var(--emerald);border-color:var(--emerald);color:#FFFFFF;}
+.btn-add:disabled,.btn-add[disabled]{opacity:.45;cursor:not-allowed;background:transparent;color:var(--stone);border-color:var(--line);transform:none;box-shadow:none;}
 
 /* craft/story */
 .craft{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;}

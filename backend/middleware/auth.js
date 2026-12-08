@@ -2,7 +2,16 @@ const jwt = require('jsonwebtoken');
 const Admin = require('../models/Admin');
 const logger = require('../utils/logger');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'ajora_admin_secret_key_jwt_2026_super_secure';
+function getJwtSecret() {
+  if (process.env.JWT_SECRET && process.env.JWT_SECRET.trim()) {
+    return process.env.JWT_SECRET.trim();
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable is required in production.');
+  }
+  // shortcut: dev-only fallback so local setup runs out of the box, set JWT_SECRET in production
+  return 'ajora_dev_only_jwt_secret_not_for_production';
+}
 
 /**
  * Protect Admin Routes: Verifies JWT token from Authorization header
@@ -16,7 +25,7 @@ async function verifyAdminToken(req, res, next) {
   ) {
     try {
       token = req.headers.authorization.split(' ')[1];
-      const decoded = jwt.verify(token, JWT_SECRET);
+      const decoded = jwt.verify(token, getJwtSecret());
 
       // Try to get admin from DB (may not exist if DB changed)
       let admin = null;
@@ -79,15 +88,36 @@ function generateAdminToken(admin) {
       name: admin.name || 'Admin',
       role: admin.role || 'admin'
     },
-    JWT_SECRET,
+    getJwtSecret(),
     {
       expiresIn: '7d'
     }
   );
 }
 
+/**
+ * Non-throwing helper to check whether a request carries a valid admin JWT
+ */
+async function isAdminAuthenticated(req) {
+  const authHeader = req.headers && req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
+  try {
+    const token = authHeader.split(' ')[1];
+    const decoded = jwt.verify(token, getJwtSecret());
+    if (!decoded) return false;
+    if (decoded.role === 'admin' || decoded.role === 'superadmin') {
+      return true;
+    }
+    const admin = await Admin.findById(decoded.id).select('_id');
+    return Boolean(admin);
+  } catch (_) {
+    return false;
+  }
+}
+
 module.exports = {
   verifyAdminToken,
   generateAdminToken,
-  JWT_SECRET
+  isAdminAuthenticated,
+  getJwtSecret
 };

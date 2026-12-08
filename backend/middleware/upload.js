@@ -14,20 +14,21 @@ const storage = new CloudinaryStorage({
   cloudinary,
   params: {
     folder: 'ajora-products',
-    allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'],
+    allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'gif'],
     transformation: [{ quality: 'auto', fetch_format: 'auto' }]
   }
 });
 
 // File filter (extra safety check before hitting Cloudinary)
 const fileFilter = (req, file, cb) => {
-  const allowed = /jpeg|jpg|png|webp|gif|svg/;
-  const ext = allowed.test(file.originalname.split('.').pop().toLowerCase());
-  const mime = allowed.test(file.mimetype);
+  const allowedExt = /^(jpe?g|png|webp|gif)$/i;
+  const allowedMime = /^image\/(jpeg|jpg|png|webp|gif)$/i;
+  const ext = allowedExt.test(((file.originalname || '').split('.').pop() || '').toLowerCase());
+  const mime = allowedMime.test(file.mimetype || '');
   if (ext && mime) {
     cb(null, true);
   } else {
-    cb(new Error('Only image files (JPG, PNG, WEBP, SVG, GIF) are allowed!'));
+    cb(new Error('Only raster image files (JPG, PNG, WEBP, GIF) are allowed!'));
   }
 };
 

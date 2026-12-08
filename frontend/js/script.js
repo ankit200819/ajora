@@ -25,45 +25,19 @@ const CATEGORIES = [
   {id:'rings', name:'Rings', jewel:'ring', blurb:`Small stone, loud statement.`},
   {id:'bracelets', name:'Bracelets', jewel:'bracelet', blurb:`The everyday kind of special.`},
 ];
-const HERO_DATA = [
-  {
-    name: `The Aurelia Necklace Set`,
-    price: `₹2,499`,
-    desc: `Handcrafted 22k gold-plated chain with rose-cut heart gemstone & floral bow bracelet.`,
-    type: 'image',
-    image: `images/1.png`,
-    badge: 'Main Photo View',
-    pillLabel: '✨ Main Photo'
-  },
-  {
-    name: `The Ishaani Choker Collection`,
-    price: `₹2,199`,
-    desc: `Elegant choker design with intricate detailing and shimmering stones for a regal look.`,
-    type: 'image',
-    image: `images/2.png`,
-    badge: 'Signature Piece',
-    pillLabel: '💎 Choker View'
-  },
-  {
-    name: `The Meera Jhumka Earrings`,
-    price: `₹1,299`,
-    desc: `Traditional jhumka earrings with hand-finished 22k gold polish and sparkling drops.`,
-    type: 'image',
-    image: `images/3.png`,
-    isMultiAngle: true,
-    badge: 'Bestseller Earrings',
-    pillLabel: '📐 Jhumka View'
-  },
-  {
-    name: `The Nazia Chandbali Collection`,
-    price: `₹1,499`,
-    desc: `Moon-shaped chandbali with sparkling crystal accents — made to be remembered.`,
-    type: 'image',
-    image: `images/4.png`,
-    badge: 'Chandbali Series',
-    pillLabel: '🌙 Chandbali View'
-  }
-];
+window.PRODUCTS = PRODUCTS;
+window.FEATURED_IDS = FEATURED_IDS;
+window.CATEGORIES = CATEGORIES;
+const STORE_CONFIG = Object.assign({
+  phone: '+91 00000 00000',
+  whatsapp: '910000000000',
+  email: 'hello@ajoracollection.in',
+  hours: 'Mon–Sat, 10am–7pm',
+  instagram: 'https://instagram.com/ajoracollection',
+  facebook: 'https://facebook.com/ajoracollection',
+  pinterest: 'https://pinterest.com/ajoracollection'
+}, window.AJORA_STORE_CONFIG || {});
+window.STORE_CONFIG = STORE_CONFIG;
 const TESTIMONIALS = [
   {name:'Priya S.', city:'Ludhiana', quote:`Wore the Aurelia set to my cousin's sangeet — three people asked where it was from before I'd even sat down.`},
   {name:'Ananya R.', city:'Delhi', quote:`Didn't expect artificial jewellery to feel this substantial. The kada has real weight to it.`},
@@ -103,17 +77,38 @@ const STEPS = ['Order Placed','Confirmed','Packed','Shipped','Out for Delivery',
 const ORDERS = {
   'AJR-10293': { items:[{name:'Rani Kada, Set of 2', qty:1, price:1899},{name:'The Zara Solitaire Ring', qty:1, price:999}], total:2898, placedOn:'24 Aug 2026', status:4, mine:false }
 };
+window.STEPS = STEPS;
+window.ORDERS = ORDERS;
 const FREE_SHIP = 999;
 
 /* ============================================================
    STATE
    ============================================================ */
-let cart = {};
+const CART_STORAGE_KEY = 'ajora_cart';
+function loadCart(){
+  try {
+    const raw = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '{}');
+    if(!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const clean = {};
+    Object.entries(raw).forEach(([k, v]) => {
+      const qty = Math.floor(Number(v));
+      if(k && Number.isFinite(qty) && qty > 0) clean[k] = qty;
+    });
+    return clean;
+  } catch(e){
+    return {};
+  }
+}
+function saveCart(){
+  try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart)); } catch(e){}
+}
+let cart = loadCart();
 let isLoggedIn = false;
 let currentUserName = '';
 let currentFilter = 'all';
 let searchQuery = '';
 let jewelUid = 0;
+let lastSyncedHash = null;
 
 /* ============================================================
    JEWEL SVG GENERATOR
@@ -174,6 +169,15 @@ window.jewel = jewel; // exposed so the 3D module script can fall back to flat a
 function money(n){ return '₹' + n.toLocaleString('en-IN'); }
 function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
 function formatDate(d){ return d.toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'}); }
+function escHtml(v){
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+window.escHtml = escHtml;
 let toastTimer;
 function toast(msg){
   const el = document.getElementById('toast');
@@ -186,19 +190,46 @@ function toast(msg){
 /* ============================================================
    NAVIGATION / ROUTER
    ============================================================ */
+function parseRouteHash(hashStr){
+  const raw = String(hashStr || '').replace(/^#\/?/, '').trim();
+  if(!raw) return { pageId: 'home', param: undefined };
+  const slashIdx = raw.indexOf('/');
+  const pageId = (slashIdx >= 0 ? raw.slice(0, slashIdx) : raw).toLowerCase();
+  let param;
+  if(slashIdx >= 0){
+    try { param = decodeURIComponent(raw.slice(slashIdx + 1)); }
+    catch(e){ param = raw.slice(slashIdx + 1); }
+  }
+  if(!document.querySelector(`.page[data-page="${pageId}"]`)){
+    return { pageId: 'home', param: undefined };
+  }
+  if(pageId === 'confirmation'){
+    const confirmEl = document.getElementById('confirmContent');
+    if(!confirmEl || !confirmEl.innerHTML.trim()){
+      return { pageId: 'home', param: undefined };
+    }
+  }
+  return { pageId, param };
+}
+
 function navigate(pageId, param){
   if(pageId === 'account' && !isLoggedIn){
     pageId = 'login';
+    param = undefined;
     document.getElementById('authNotice').style.display = 'block';
   }
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   const target = document.querySelector(`.page[data-page="${pageId}"]`);
   if(!target) return;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   target.classList.add('active');
   window.scrollTo({top:0, left:0, behavior:'auto'});
   closeDrawer(); closeSearch(); closeMobileNav();
 
-  if(pageId === 'shop'){ if(param){ currentFilter = param; } renderShop(); }
+  if(pageId === 'shop'){
+    if(param){ currentFilter = param; }
+    else if(!searchQuery){ currentFilter = 'all'; }
+    renderShop();
+  }
   if(pageId === 'collections'){ renderCollections(); }
   if(pageId === 'policy'){ renderPolicy(param || 'shipping'); }
   if(pageId === 'track'){ if(param){ document.getElementById('trackInput').value = param; doTrack(); } else { document.getElementById('trackResult').innerHTML=''; document.getElementById('trackInput').value=''; } }
@@ -208,7 +239,26 @@ function navigate(pageId, param){
   document.querySelectorAll('.main-nav a').forEach(a=>{
     a.classList.toggle('active', a.dataset.page === pageId);
   });
+
+  const nextHash = (pageId === 'home' && !param)
+    ? (window.location.hash && window.location.hash !== '#' ? '#home' : window.location.hash)
+    : ('#' + pageId + (param ? '/' + encodeURIComponent(param) : ''));
+  if(window.location.hash !== nextHash){
+    lastSyncedHash = nextHash;
+    window.location.hash = nextHash;
+  }
 }
+window.navigate = navigate;
+
+window.addEventListener('hashchange', () => {
+  if(window.location.hash === lastSyncedHash){
+    lastSyncedHash = null;
+    return;
+  }
+  lastSyncedHash = null;
+  const route = parseRouteHash(window.location.hash);
+  window.navigate(route.pageId, route.param);
+});
 
 /* ============================================================
    MOBILE NAV / SEARCH / DRAWER TOGGLES
@@ -242,45 +292,75 @@ function goAccount(){
 /* ============================================================
    CART LOGIC
    ============================================================ */
+function isOutOfStock(p){
+  return !p || p.status === 'out_of_stock' || (p.stock !== undefined && Number(p.stock) <= 0);
+}
 function addToCart(id){
+  const p = PRODUCTS.find(x => x.id === id);
+  if(p && isOutOfStock(p)){
+    toast('This piece is currently out of stock.');
+    return;
+  }
+  if(p && typeof p.stock === 'number' && (cart[id] || 0) >= p.stock){
+    toast(`Only ${p.stock} available in stock.`);
+    return;
+  }
   cart[id] = (cart[id] || 0) + 1;
+  saveCart();
   updateCartUI();
   const btn = document.querySelector(`.btn-add[data-id="${id}"]`);
-  if(btn){ btn.textContent = 'Added ✓'; btn.classList.add('added'); setTimeout(()=>{ btn.textContent='Add to Cart'; btn.classList.remove('added'); }, 1400); }
+  if(btn && !btn.disabled){ btn.textContent = 'Added ✓'; btn.classList.add('added'); setTimeout(()=>{ if(!btn.disabled){ btn.textContent='Add to Cart'; btn.classList.remove('added'); } }, 1400); }
   document.getElementById('cartDrawer').classList.add('open');
   document.getElementById('drawerBackdrop').classList.add('open');
 }
 function changeQty(id, delta){
+  if(delta > 0){
+    const p = PRODUCTS.find(x => x.id === id);
+    if(p && isOutOfStock(p)){
+      toast('This piece is currently out of stock.');
+      return;
+    }
+    if(p && typeof p.stock === 'number' && (cart[id] || 0) + delta > p.stock){
+      toast(`Only ${p.stock} available in stock.`);
+      return;
+    }
+  }
   cart[id] = (cart[id] || 0) + delta;
   if(cart[id] <= 0) delete cart[id];
+  saveCart();
   updateCartUI();
+}
+function unitPrice(p){
+  return p && p.discountPrice > 0 && p.discountPrice < p.price ? p.discountPrice : (p ? p.price : 0);
 }
 function cartCount(){ return Object.values(cart).reduce((a,b)=>a+b, 0); }
 function cartSubtotal(){
   return Object.entries(cart).reduce((sum,[id,qty])=>{
     const p = PRODUCTS.find(x=>x.id===id);
-    return sum + (p ? p.price*qty : 0);
+    return sum + (p ? unitPrice(p)*qty : 0);
   }, 0);
 }
 function cartRow(id, big){
   const p = PRODUCTS.find(x=>x.id===id);
   const qty = cart[id];
   if(!p) return '';
-  const visual = p.image ? `<img src="${p.image}" alt="${p.name}" class="cart-thumb-img">` : jewel(p.jewel);
+  const price = unitPrice(p);
+  const safeId = escHtml(p.id);
+  const visual = p.image ? `<img src="${escHtml(p.image)}" alt="${escHtml(p.name)}" class="cart-thumb-img">` : jewel(p.jewel);
   return `<div class="cart-row ${big?'cart-row--big':''}">
     <div class="cart-row-visual">${visual}</div>
     <div class="cart-row-info">
-      <h4>${p.name}</h4>
-      <p class="cart-row-cat">${capitalize(p.cat)}</p>
+      <h4>${escHtml(p.name)}</h4>
+      <p class="cart-row-cat">${escHtml(capitalize(p.cat))}</p>
       <div class="qty-stepper">
-        <button onclick="changeQty('${p.id}',-1)" aria-label="Decrease quantity">−</button>
+        <button onclick="changeQty('${safeId}',-1)" aria-label="Decrease quantity">−</button>
         <span>${qty}</span>
-        <button onclick="changeQty('${p.id}',1)" aria-label="Increase quantity">+</button>
+        <button onclick="changeQty('${safeId}',1)" aria-label="Increase quantity">+</button>
       </div>
     </div>
     <div class="cart-row-price">
-      <span>${money(p.price*qty)}</span>
-      <button class="cart-row-remove" onclick="changeQty('${p.id}',${-qty})">Remove</button>
+      <span>${money(price*qty)}</span>
+      <button class="cart-row-remove" onclick="changeQty('${safeId}',${-qty})">Remove</button>
     </div>
   </div>`;
 }
@@ -349,110 +429,198 @@ async function placeOrder(e){
     inputs.forEach(inp => {
       if(inp.type === 'radio'){
         if(inp.checked){
-          const lbl = inp.closest('label');
-          if(lbl) payVal = lbl.textContent.trim();
+          payVal = inp.value || (inp.closest('label') ? inp.closest('label').textContent.trim() : 'Cash on Delivery');
         }
         return;
       }
       const lab = inp.closest('.form-field');
       const labTxt = lab ? lab.querySelector('label') : null;
       const key = ((labTxt ? labTxt.textContent.trim().toLowerCase() : '') + ' ' + (inp.placeholder || '') + ' ' + (inp.id || '')).toLowerCase();
-      if(key.includes('name')) nameVal = inp.value;
-      else if(key.includes('phone') || key.includes('mobile')) phoneVal = inp.value;
-      else if(key.includes('email')) emailVal = inp.value;
-      else if(key.includes('address') || key.includes('delivery')) addrVal = inp.value;
-      else if(key.includes('pin')) pinVal = inp.value;
+      if(key.includes('name')) nameVal = inp.value.trim();
+      else if(key.includes('phone') || key.includes('mobile')) phoneVal = inp.value.trim();
+      else if(key.includes('email')) emailVal = inp.value.trim();
+      else if(key.includes('address') || key.includes('delivery')) addrVal = inp.value.trim();
+      else if(key.includes('pin')) pinVal = inp.value.trim();
     });
   } catch(err){}
 
   const items = Object.entries(cart).map(([id,qty])=>{
     const p = PRODUCTS.find(x=>x.id===id) || { name: 'Item', price: 0 };
-    return { name: p.name, qty, price: p.price, productId: p.id };
+    return { name: p.name, qty, price: unitPrice(p), productId: p.id };
   });
   const sub = cartSubtotal();
   const ship = sub >= FREE_SHIP ? 0 : 79;
   const total = sub + ship;
+  const isOnlinePayment = payVal !== 'Cash on Delivery';
 
-  // Prepare order payload for Node.js backend
-  const orderPayload = {
-    customerName: nameVal || (currentUserName || 'Guest Customer'),
-    customerPhone: phoneVal || '9999999999',
-    customerEmail: emailVal || '',
-    deliveryAddress: {
-      fullAddress: addrVal ? `${addrVal}, Pincode: ${pinVal || 'N/A'}` : 'N/A',
-      street: addrVal,
-      pincode: pinVal
-    },
-    products: items,
-    subtotal: sub,
-    shippingFee: ship,
-    totalAmount: total,
-    paymentMethod: payVal
-  };
-
-  let orderId = 'AJR-' + Math.floor(10000 + Math.random()*89999);
-
-  if (placeBtn) {
-    placeBtn.disabled = true;
-    placeBtn.textContent = 'Placing Order & Notifying...';
-  }
-
-  try {
-    const res = await fetch(`${API_BASE_URL}/orders`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(orderPayload)
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.order && data.order.orderId) {
-        orderId = data.order.orderId;
-      }
-    }
-  } catch (apiErr) {
-    console.warn('Backend server offline or unreachable, order stored locally:', apiErr);
-  } finally {
+  const resetBtn = () => {
     if (placeBtn) {
       placeBtn.disabled = false;
       placeBtn.textContent = 'Place Order';
     }
-  }
-
-  ORDERS[orderId] = {
-    items,
-    total,
-    placedOn: formatDate(new Date()),
-    status: 0,
-    mine: true,
-    customer: {
-      name: nameVal || (currentUserName || 'Guest Customer'),
-      phone: phoneVal || '—',
-      email: emailVal || '—',
-      address: addrVal || '—',
-      pincode: pinVal || '—',
-      payMethod: payVal
-    }
   };
 
-  items.forEach(it => {
-    try { if(typeof adjustStock === 'function') adjustStock(it.productId, -it.qty); } catch(e){}
-  });
-  cart = {};
-  updateCartUI();
-  try { syncWindowGlobals && syncWindowGlobals(); } catch(e){}
-  renderConfirmation(orderId, ORDERS[orderId]);
-  navigate('confirmation');
+  const finalizeOrder = async (rzpPayment) => {
+    const orderPayload = {
+      customerName: nameVal || (currentUserName || 'Guest Customer'),
+      customerPhone: phoneVal || '9999999999',
+      customerEmail: emailVal || '',
+      deliveryAddress: {
+        fullAddress: addrVal ? `${addrVal}, Pincode: ${pinVal || 'N/A'}` : 'N/A',
+        street: addrVal,
+        pincode: pinVal
+      },
+      products: items,
+      subtotal: sub,
+      shippingFee: ship,
+      totalAmount: total,
+      paymentMethod: payVal,
+      ...(rzpPayment ? {
+        razorpayOrderId: rzpPayment.razorpay_order_id,
+        razorpayPaymentId: rzpPayment.razorpay_payment_id,
+        razorpaySignature: rzpPayment.razorpay_signature
+      } : {})
+    };
+
+    let orderId = 'AJR-' + Math.floor(10000 + Math.random()*89999);
+    if (placeBtn) {
+      placeBtn.disabled = true;
+      placeBtn.textContent = rzpPayment ? 'Verifying Payment...' : 'Placing Order & Notifying...';
+    }
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(orderPayload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.message || 'Could not place order. Please try again.');
+        resetBtn();
+        return;
+      }
+      if (data.order && data.order.orderId) {
+        orderId = data.order.orderId;
+      }
+    } catch (apiErr) {
+      if (isOnlinePayment) {
+        toast('Network error while verifying payment. Please contact support with Payment ID: ' + (rzpPayment?.razorpay_payment_id || ''));
+        resetBtn();
+        return;
+      }
+      console.warn('Backend server offline or unreachable, COD order stored locally:', apiErr);
+    } finally {
+      resetBtn();
+    }
+
+    ORDERS[orderId] = {
+      items,
+      total,
+      placedOn: formatDate(new Date()),
+      status: 0,
+      mine: true,
+      paymentStatus: rzpPayment ? 'Paid' : 'Pending',
+      razorpayPaymentId: rzpPayment ? rzpPayment.razorpay_payment_id : null,
+      customer: {
+        name: nameVal || (currentUserName || 'Guest Customer'),
+        phone: phoneVal || '—',
+        email: emailVal || '—',
+        address: addrVal || '—',
+        pincode: pinVal || '—',
+        payMethod: payVal
+      }
+    };
+
+    items.forEach(it => {
+      try { if(typeof adjustStock === 'function') adjustStock(it.productId, -it.qty); } catch(err){}
+    });
+    cart = {};
+    saveCart();
+    updateCartUI();
+    try { syncWindowGlobals && syncWindowGlobals(); } catch(err){}
+    renderConfirmation(orderId, ORDERS[orderId]);
+    navigate('confirmation');
+  };
+
+  if (!isOnlinePayment) {
+    await finalizeOrder(null);
+    return;
+  }
+
+  if (typeof window.Razorpay !== 'function') {
+    toast('Razorpay Checkout could not load. Check your connection or select Cash on Delivery.');
+    return;
+  }
+
+  if (placeBtn) {
+    placeBtn.disabled = true;
+    placeBtn.textContent = 'Opening Razorpay...';
+  }
+
+  try {
+    const rzpRes = await fetch(`${API_BASE_URL}/orders/razorpay-order`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ products: items })
+    });
+    const rzpData = await rzpRes.json().catch(() => ({}));
+    if (!rzpRes.ok || !rzpData.razorpayOrderId) {
+      toast(rzpData.message || 'Unable to start online payment. Try Cash on Delivery.');
+      resetBtn();
+      return;
+    }
+
+    const rzp = new window.Razorpay({
+      key: rzpData.keyId,
+      amount: rzpData.amount,
+      currency: rzpData.currency || 'INR',
+      name: 'Ajora Collection',
+      description: `${items.length} item${items.length > 1 ? 's' : ''} · Jewellery Order`,
+      order_id: rzpData.razorpayOrderId,
+      prefill: {
+        name: nameVal || currentUserName || '',
+        email: emailVal || currentUserEmail || '',
+        contact: phoneVal || currentUserMobile || ''
+      },
+      theme: { color: '#B8935A' },
+      modal: {
+        ondismiss: function () {
+          resetBtn();
+          toast('Payment cancelled — your order was not placed.');
+        }
+      },
+      handler: async function (response) {
+        await finalizeOrder(response);
+      }
+    });
+
+    rzp.on('payment.failed', function (resp) {
+      resetBtn();
+      toast((resp && resp.error && resp.error.description) || 'Payment failed. Please try again.');
+    });
+
+    rzp.open();
+  } catch (err) {
+    resetBtn();
+    toast('Cannot reach payment server. Ensure backend is running or choose Cash on Delivery.');
+  }
 }
 
 function renderConfirmation(orderId, order){
+  const safeOrderId = escHtml(orderId);
+  const paidNote = order.paymentStatus === 'Paid'
+    ? `<p style="color:var(--emerald);font-weight:600;font-size:.9rem;margin-bottom:.6rem;">✓ Paid via ${escHtml(order.customer?.payMethod || 'Razorpay')}${order.razorpayPaymentId ? ` · Ref: <span class="mono">${escHtml(order.razorpayPaymentId)}</span>` : ''}</p>`
+    : '';
   document.getElementById('confirmContent').innerHTML = `
     <div class="confirm-check">✓</div>
     <span class="eyebrow" style="text-align:center;">Order Confirmed</span>
     <h2>Thank you — it's on its way to being made beautiful.</h2>
-    <p class="confirm-id">Order ID: <strong>${orderId}</strong></p>
-    <p class="confirm-total">Total: ${money(order.total)} · Placed ${order.placedOn}</p>
+    <p class="confirm-id">Order ID: <strong>${safeOrderId}</strong></p>
+    ${paidNote}
+    <p class="confirm-total">Total: ${money(order.total)} · Placed ${escHtml(order.placedOn)}</p>
     <div class="confirm-actions">
-      <button class="btn btn--dark" onclick="navigate('track','${orderId}')">Track This Order</button>
+      <button class="btn btn--dark" onclick="navigate('track',decodeURIComponent('${encodeURIComponent(orderId)}'))">Track This Order</button>
       <button class="btn btn--outline" onclick="navigate('shop')">Continue Shopping</button>
     </div>`;
 }
@@ -467,14 +635,24 @@ async function doTrack(){
 
   let order = ORDERS[idRaw];
   if(!order){
-    result.innerHTML = `<p class="track-empty">Searching order #${idRaw}...</p>`;
+    result.innerHTML = `<p class="track-empty">Searching order #${escHtml(idRaw)}...</p>`;
     try {
-      const res = await fetch(`${API_BASE_URL}/orders/${idRaw}`);
+      const res = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(idRaw)}`);
       if (res.ok) {
         const data = await res.json();
         if (data.order) {
           const bo = data.order;
-          const statusMap = { 'New Order': 0, 'Processing': 1, 'Shipped': 2, 'Delivered': 3, 'Cancelled': 0 };
+          const statusMap = {
+            'Order Placed': 0,
+            'Confirmed': 1,
+            'Packed': 2,
+            'Shipped': 3,
+            'Out for Delivery': 4,
+            'Delivered': 5,
+            'Cancelled': -1,
+            'New Order': 0,
+            'Processing': 1
+          };
           order = {
             items: bo.products || [],
             total: bo.totalAmount,
@@ -482,7 +660,7 @@ async function doTrack(){
             status: statusMap[bo.status] !== undefined ? statusMap[bo.status] : 0,
             customer: {
               name: bo.customerName,
-              phone: bo.customerPhone,
+              phone: bo.customerPhone || '',
               address: bo.deliveryAddress?.fullAddress || '',
               payMethod: bo.paymentMethod
             }
@@ -495,21 +673,23 @@ async function doTrack(){
 
   if(!order){
     result.innerHTML = `<div class="track-empty">
-      <p>We couldn't find an order with ID <strong>${idRaw}</strong>.</p>
+      <p>We couldn't find an order with ID <strong>${escHtml(idRaw)}</strong>.</p>
       <p class="track-hint">Try <button class="linklike" onclick="document.getElementById('trackInput').value='AJR-10293';doTrack();">AJR-10293</button> to see a sample.</p>
     </div>`;
     return;
   }
+  const isCancelled = order.status === -1;
   result.innerHTML = `
     <div class="track-card">
-      <div class="track-meta"><span>Placed ${order.placedOn}</span><span>${money(order.total)}</span></div>
+      <div class="track-meta"><span>Placed ${escHtml(order.placedOn)}</span><span>${money(order.total)}</span></div>
+      ${isCancelled ? `<div class="cancelled-banner">This order has been cancelled.</div>` : ''}
       <div class="stepper">
-        ${STEPS.map((s,i)=>`<div class="step ${i<=order.status?'done':''} ${i===order.status?'current':''}">
-          <span class="step-dot"></span><span class="step-label">${s}</span>
+        ${STEPS.map((s,i)=>`<div class="step ${!isCancelled && i<=order.status?'done':''} ${!isCancelled && i===order.status?'current':''}">
+          <span class="step-dot"></span><span class="step-label">${escHtml(s)}</span>
         </div>`).join('')}
       </div>
       <div class="track-items">
-        ${order.items.map(it=>`<div class="track-item"><span>${it.name} × ${it.qty}</span><span>${money(it.price*it.qty)}</span></div>`).join('')}
+        ${order.items.map(it=>`<div class="track-item"><span>${escHtml(it.name)} × ${Number(it.qty)||0}</span><span>${money(it.price*it.qty)}</span></div>`).join('')}
       </div>
     </div>`;
 }
@@ -551,25 +731,7 @@ function switchAuthTab(tab){
 }
 
 function handleAdminPageLogin(e){
-  e.preventDefault();
-  const input = document.getElementById('loginAdminPassword');
-  const pass = input ? input.value : '';
-
-  if(pass !== 'admin123'){
-    if(input){
-      input.style.borderColor = 'var(--garnet)';
-      input.classList.add('shake');
-      setTimeout(()=>{ input.classList.remove('shake'); }, 450);
-      input.value = '';
-      input.focus();
-    }
-    toast('Incorrect admin password.');
-    return;
-  }
-
-  try { if(typeof adminLogin === 'function') adminLogin('Admin'); } catch(err){}
-  toast('Welcome to the Admin Dashboard!');
-  if(typeof unlockDashboard === 'function') unlockDashboard();
+  if(e && e.preventDefault) e.preventDefault();
   navigate('admin');
 }
 
@@ -682,19 +844,23 @@ function startOtpTimer(){
   let seconds = 30;
   const timerEl = document.getElementById('otpTimer');
   const resendBtn = document.getElementById('otpResendBtn');
-  resendBtn.disabled = true;
-  resendBtn.style.opacity = '0.4';
-  timerEl.textContent = `(${seconds}s)`;
+  if(resendBtn){
+    resendBtn.disabled = true;
+    resendBtn.style.opacity = '0.4';
+  }
+  if(timerEl) timerEl.textContent = `(${seconds}s)`;
 
   clearInterval(otpTimerInterval);
   otpTimerInterval = setInterval(() => {
     seconds--;
-    timerEl.textContent = `(${seconds}s)`;
+    if(timerEl) timerEl.textContent = `(${seconds}s)`;
     if(seconds <= 0){
       clearInterval(otpTimerInterval);
-      timerEl.textContent = '';
-      resendBtn.disabled = false;
-      resendBtn.style.opacity = '1';
+      if(timerEl) timerEl.textContent = '';
+      if(resendBtn){
+        resendBtn.disabled = false;
+        resendBtn.style.opacity = '1';
+      }
     }
   }, 1000);
 }
@@ -705,7 +871,8 @@ function resendOtp(){
   toast('New code sent!');
   startOtpTimer();
   document.querySelectorAll('.otp-digit').forEach(inp => { inp.value = ''; });
-  document.querySelector('.otp-digit[data-idx="0"]').focus();
+  const firstDigit = document.querySelector('.otp-digit[data-idx="0"]');
+  if(firstDigit) firstDigit.focus();
 }
 
 function verifyOtp(){
@@ -826,23 +993,23 @@ function renderDetailsTab(){
       <div class="acct-form-row">
         <div class="acct-form-field">
           <label for="profFirstName">First Name</label>
-          <input type="text" id="profFirstName" value="${userProfile.firstName}" placeholder="Your first name">
+          <input type="text" id="profFirstName" value="${escHtml(userProfile.firstName)}" placeholder="Your first name">
         </div>
         <div class="acct-form-field">
           <label for="profLastName">Last Name</label>
-          <input type="text" id="profLastName" value="${userProfile.lastName}" placeholder="Your last name">
+          <input type="text" id="profLastName" value="${escHtml(userProfile.lastName)}" placeholder="Your last name">
         </div>
       </div>
       <div class="acct-form-row">
         <div class="acct-form-field">
           <label for="profBirthDate">Birth Date</label>
-          <input type="date" id="profBirthDate" value="${userProfile.birthDate}" placeholder="dd/mm/yy">
+          <input type="date" id="profBirthDate" value="${escHtml(userProfile.birthDate)}" placeholder="dd/mm/yy">
         </div>
       </div>
       <div class="acct-form-single">
         <div class="acct-form-field">
           <label for="profPhone">Phone Number</label>
-          <input type="tel" id="profPhone" value="${userProfile.mobile}" placeholder="9876543210">
+          <input type="tel" id="profPhone" value="${escHtml(userProfile.mobile)}" placeholder="9876543210">
           <span class="field-hint">Keep 10-digit format with no spaces and dashes.</span>
         </div>
       </div>
@@ -854,7 +1021,7 @@ function renderDetailsTab(){
       <div class="acct-form-single">
         <div class="acct-form-field">
           <label for="profEmail">E-mail Address</label>
-          <input type="email" id="profEmail" value="${userProfile.email}" placeholder="you@example.com">
+          <input type="email" id="profEmail" value="${escHtml(userProfile.email)}" placeholder="you@example.com">
         </div>
       </div>
       <button class="btn btn--dark acct-save-btn" onclick="saveEmail()">Save</button>
@@ -887,11 +1054,11 @@ function renderAddressTab(){
   const cards = userProfile.addresses.length ? userProfile.addresses.map((addr, i) => `
     <div class="address-card ${i===0 ? 'default' : ''}">
       ${i===0 ? '<span class="address-badge">Default</span>' : ''}
-      <p class="address-name">${addr.name}</p>
-      <p>${addr.line1}</p>
-      ${addr.line2 ? `<p>${addr.line2}</p>` : ''}
-      <p>${addr.city}, ${addr.state} ${addr.pin}</p>
-      <p>${addr.phone}</p>
+      <p class="address-name">${escHtml(addr.name)}</p>
+      <p>${escHtml(addr.line1)}</p>
+      ${addr.line2 ? `<p>${escHtml(addr.line2)}</p>` : ''}
+      <p>${escHtml(addr.city)}, ${escHtml(addr.state)} ${escHtml(addr.pin)}</p>
+      <p>${escHtml(addr.phone)}</p>
       <div class="address-actions">
         <button onclick="editAddress(${i})">Edit</button>
         <button onclick="deleteAddress(${i})">Delete</button>
@@ -917,8 +1084,8 @@ function renderOrdersTab(mine){
     <h3 class="acct-section-title">My orders</h3>
     ${mine.length ? `<div class="orders-list">${mine.map(([id,o])=>`
       <div class="order-card">
-        <div><p class="order-id">${id}</p><p class="order-date">${o.placedOn} · ${o.items.length} item${o.items.length>1?'s':''}</p></div>
-        <div class="order-right"><span>${money(o.total)}</span><button class="btn btn--outline btn--small" onclick="navigate('track','${id}')">Track</button></div>
+        <div><p class="order-id">${escHtml(id)}</p><p class="order-date">${escHtml(o.placedOn)} · ${o.items.length} item${o.items.length>1?'s':''}</p></div>
+        <div class="order-right"><span>${money(o.total)}</span><button class="btn btn--outline btn--small" onclick="navigate('track',decodeURIComponent('${encodeURIComponent(id)}'))">Track</button></div>
       </div>`).join('')}</div>`
       : `<div class="empty-state"><p>No orders yet — your future favourites will show up here.</p><button class="btn btn--dark" onclick="navigate('shop')">Start Shopping</button></div>`}
   `;
@@ -1063,50 +1230,133 @@ function renderPolicy(slug){
    PRODUCT / CATEGORY RENDERING
    ============================================================ */
 function productCard(p){
+  const safeId = escHtml(p.id);
+  const safeName = escHtml(p.name);
+  const safeCat = escHtml(p.cat);
+  const displayPrice = unitPrice(p);
+  const outOfStock = isOutOfStock(p);
   const visualContent = p.image 
-    ? `<img src="${p.image}" alt="${p.name}" class="card-photo-img" loading="lazy">` 
+    ? `<img src="${escHtml(p.image)}" alt="${safeName}" class="card-photo-img" loading="lazy">` 
     : jewel(p.jewel);
   
   const angleBadge = p.anglesImage 
     ? `<span class="badge-3d-hint" title="3D & Multi-Angle available">3D + All Sides</span>`
     : '';
 
-  return `<div class="card tilt" data-cat="${p.cat}" onclick="${p.image ? `openProductDetail('${p.id}')` : ''}">
-    <div class="card-visual card-bg-${p.cat}">
-      ${p.badge ? `<span class="badge badge-${p.badge.toLowerCase()}">${p.badge}</span>` : ''}
+  return `<div class="card tilt" data-cat="${safeCat}" onclick="${p.image ? `openProductDetail('${safeId}')` : ''}">
+    <div class="card-visual card-bg-${safeCat}">
+      ${p.badge ? `<span class="badge badge-${escHtml(String(p.badge).toLowerCase())}">${escHtml(p.badge)}</span>` : ''}
       ${angleBadge}
       ${visualContent}
     </div>
     <div class="card-body">
-      <p class="card-cat">${capitalize(p.cat)}</p>
-      <h3 class="card-name">${p.name}</h3>
+      <p class="card-cat">${escHtml(capitalize(p.cat))}</p>
+      <h3 class="card-name">${safeName}</h3>
       <div class="card-row">
-        <span class="card-price">${money(p.price)}</span>
-        <button class="btn-add" data-id="${p.id}" onclick="event.stopPropagation();addToCart('${p.id}')" aria-label="Add ${p.name} to cart">Add to Cart</button>
+        <span class="card-price">${money(displayPrice)}</span>
+        <button class="btn-add" data-id="${safeId}" ${outOfStock ? 'disabled' : `onclick="event.stopPropagation();addToCart('${safeId}')"`} aria-label="${outOfStock ? `${safeName} is out of stock` : `Add ${safeName} to cart`}">${outOfStock ? 'Out of Stock' : 'Add to Cart'}</button>
       </div>
     </div>
   </div>`;
 }
+function renderFeatured(){
+  const bestEl = document.getElementById('bestGrid');
+  if(!bestEl) return;
+  const active = PRODUCTS.filter(p => p && p.status !== 'Inactive');
+  const bestsellers = active.filter(p => p.badge === 'Bestseller');
+  const otherBadged = active.filter(p => p.badge && p.badge !== 'Bestseller');
+  const unbadged = active.filter(p => !p.badge);
+  const featured = [...bestsellers, ...otherBadged, ...unbadged].slice(0, 4);
+  FEATURED_IDS.length = 0;
+  featured.forEach(p => FEATURED_IDS.push(p.id));
+  bestEl.innerHTML = featured.length
+    ? featured.map(productCard).join('')
+    : `<div class="empty-state" style="grid-column:1/-1;"><p>New pieces arriving soon.</p></div>`;
+  bindTilts();
+}
 function renderShop(){
   const pillsEl = document.getElementById('filterPills');
+  if(!pillsEl) return;
   pillsEl.innerHTML = ['all', ...CATEGORIES.map(c=>c.id)].map(id=>{
     const label = id === 'all' ? 'All' : CATEGORIES.find(c=>c.id===id).name;
     return `<button class="pill ${currentFilter===id?'active':''}" onclick="setFilter('${id}')">${label}</button>`;
   }).join('');
 
-  let list = currentFilter === 'all' ? PRODUCTS.slice() : PRODUCTS.filter(p=>p.cat===currentFilter);
+  const visible = PRODUCTS.filter(p => p && p.status !== 'Inactive');
+  let list = currentFilter === 'all' ? visible : visible.filter(p=>p.cat===currentFilter);
   if(searchQuery){ list = list.filter(p=>p.name.toLowerCase().includes(searchQuery.toLowerCase())); }
   const sort = document.getElementById('sortSelect') ? document.getElementById('sortSelect').value : 'featured';
-  if(sort === 'low') list.sort((a,b)=>a.price-b.price);
-  if(sort === 'high') list.sort((a,b)=>b.price-a.price);
+  if(sort === 'low') list.sort((a,b)=>unitPrice(a)-unitPrice(b));
+  if(sort === 'high') list.sort((a,b)=>unitPrice(b)-unitPrice(a));
 
   const grid = document.getElementById('shopGrid');
+  if(!grid) return;
   grid.innerHTML = list.length
     ? list.map(productCard).join('')
-    : `<div class="empty-state" style="grid-column:1/-1;"><p>No pieces match "${searchQuery}". Try another search or category.</p><button class="btn btn--outline" onclick="searchQuery='';setFilter('all');">Clear Filters</button></div>`;
+    : `<div class="empty-state" style="grid-column:1/-1;"><p>${searchQuery ? `No pieces match "${escHtml(searchQuery)}". Try another search or category.` : 'No pieces available in this category yet.'}</p>${searchQuery || currentFilter !== 'all' ? `<button class="btn btn--outline" onclick="searchQuery='';setFilter('all');">Clear Filters</button>` : ''}</div>`;
   bindTilts();
 }
-function setFilter(id){ currentFilter = id; searchQuery=''; renderShop(); }
+function mapApiProduct(p){
+  const cat = (p.category || p.cat || 'necklaces').toLowerCase();
+  const imgs = Array.isArray(p.images) ? p.images : (p.image ? [p.image] : []);
+  return {
+    id: p.productId || p._id || p.id,
+    mongoId: p._id || p.mongoId,
+    name: p.name || '',
+    cat,
+    brand: p.brand || 'Ajora Collection',
+    price: Number(p.price) || 0,
+    discountPrice: Number(p.discountPrice) || 0,
+    stock: typeof p.stock === 'number' ? p.stock : 0,
+    status: p.status || 'Active',
+    badge: p.badge || null,
+    jewel: p.jewel || cat.replace(/s$/, ''),
+    image: imgs[0] || p.image || '',
+    images: imgs,
+    anglesImage: imgs[1] || p.anglesImage || null,
+    has3D: Boolean(p.has3D),
+    desc: p.description != null ? p.description : (p.desc || '')
+  };
+}
+async function loadStorefrontProducts(){
+  try {
+    const res = await fetch(`${API_BASE_URL}/products`);
+    if(!res.ok) return;
+    const data = await res.json();
+    if(data && Array.isArray(data.products)){
+      const live = data.products
+        .filter(p => p && p.status !== 'Inactive')
+        .map(mapApiProduct);
+      PRODUCTS.length = 0;
+      live.forEach(p => PRODUCTS.push(p));
+      let cartChanged = false;
+      Object.keys(cart).forEach(id => {
+        const prod = PRODUCTS.find(x => x.id === id);
+        if(prod && isOutOfStock(prod)){
+          delete cart[id];
+          cartChanged = true;
+        } else if(prod && typeof prod.stock === 'number' && cart[id] > prod.stock){
+          cart[id] = prod.stock;
+          cartChanged = true;
+        }
+      });
+      if(cartChanged) saveCart();
+      renderFeatured();
+      renderShop();
+      updateCartUI();
+    }
+  } catch(err){
+    console.warn('Could not load live products from backend:', err);
+  }
+}
+window.renderFeatured = renderFeatured;
+window.renderShop = renderShop;
+window.updateCartUI = updateCartUI;
+function setFilter(id){
+  currentFilter = id;
+  searchQuery = '';
+  window.navigate('shop', id === 'all' ? undefined : id);
+}
 function renderCollections(){
   document.getElementById('collectionsGrid').innerHTML = CATEGORIES.map(c=>`
     <div class="collection-tile tilt" onclick="navigate('shop','${c.id}')">
@@ -1139,166 +1389,43 @@ function tiltMove(e){
 function tiltLeave(e){ e.currentTarget.style.transform = ''; }
 
 /* ============================================================
-   HERO SCROLL STAGE & VIEW SWITCHER
-   ============================================================ */
-let currentHeroIdx = 0;
-
-function buildHero(){
-  const viewSwitch = document.getElementById('heroViewSwitch');
-  viewSwitch.innerHTML = HERO_DATA.map((h,i)=>`
-    <button class="view-pill ${i===0?'active':''}" onclick="switchHeroView(${i})" data-idx="${i}">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-      ${h.pillLabel}
-    </button>
-  `).join('');
-
-  const visual = document.getElementById('heroVisual');
-  visual.innerHTML = HERO_DATA.map((h,i)=>{
-    if(h.type === 'image'){
-      return `
-        <div class="jewel-piece jewel-piece--img" data-i="${i}" style="opacity:${i===0?1:0}; transform:translateY(${i===0?'0':'18px'}) scale(${i===0?'1':'0.95'});">
-          <div class="stage-spot"></div>
-          <div class="stage-pedestal"></div>
-          <div class="hero-img-wrap ${h.isMultiAngle ? 'hero-img-wrap--angles' : ''}" onclick="openProductDetail('p${i+1}', '${h.isMultiAngle ? 'angles' : 'main'}')" title="Click to view full resolution">
-            <img src="${h.image}" alt="${h.name}" class="hero-showcase-img" loading="eager" onerror="this.style.opacity='0.3'">
-            ${h.isMultiAngle 
-              ? `<span class="angles-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg> All Sides View</span>` 
-              : `<span class="zoom-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg> High-Res View</span>`}
-          </div>
-        </div>`;
-    } else {
-      return `
-        <div class="jewel-piece" data-i="${i}" style="opacity:${i===0?1:0}; transform:translateY(${i===0?'0':'18px'}) scale(${i===0?'1':'0.95'});">
-          <div class="stage-spot"></div>
-          <div class="stage-pedestal"></div>
-          <div class="jewel-inner">
-            <canvas class="jewel-canvas" data-type="${h.jewel}" aria-label="${h.name}, drag to spin"></canvas>
-          </div>
-          <div class="canvas-3d-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l6.73-6.73"/></svg> Drag to spin 3D piece</div>
-        </div>`;
-    }
-  }).join('');
-
-  document.getElementById('heroRail').innerHTML = HERO_DATA.map((h,i)=>`<span class="rail-dash ${i===0?'active':''}" onclick="switchHeroView(${i})" style="cursor:pointer;" title="${h.name}"></span>`).join('');
-  if(window.initHero3D) window.initHero3D();
-}
-
-function switchHeroView(idx){
-  currentHeroIdx = idx;
-  const pieces = document.querySelectorAll('.jewel-piece');
-  if(!pieces.length) return;
-
-  pieces.forEach((el, i)=>{
-    el.style.opacity = i === idx ? 1 : 0;
-    el.style.transform = i === idx ? 'translateY(0) scale(1)' : 'translateY(18px) scale(0.95)';
-  });
-
-  const h = HERO_DATA[idx];
-  document.getElementById('heroCaptionName').textContent = h.name;
-  document.getElementById('heroCaptionPrice').textContent = h.price;
-  const descEl = document.getElementById('heroCaptionDesc');
-  if(descEl && h.desc) descEl.textContent = h.desc;
-
-  document.querySelectorAll('.view-pill').forEach(btn => {
-    btn.classList.toggle('active', parseInt(btn.dataset.idx) === idx);
-  });
-  document.querySelectorAll('.rail-dash').forEach((d, i) => d.classList.toggle('active', i === idx));
-}
-
-function onHeroScroll(){
-  const homeActive = document.querySelector('.page[data-page="home"]').classList.contains('active');
-  if(!homeActive) return;
-  const heroWrap = document.getElementById('heroWrap');
-  const pieces = document.querySelectorAll('.jewel-piece');
-  if(!pieces.length) return;
-  if(window.matchMedia('(max-width:760px)').matches) return;
-  const rect = heroWrap.getBoundingClientRect();
-  const total = heroWrap.offsetHeight - window.innerHeight;
-  if(total <= 0) return;
-  let progress = Math.min(Math.max(-rect.top / total, 0), 0.999);
-  if(window.__hero3D) window.__hero3D.scrollProgress = progress;
-  const seg = 1 / pieces.length;
-  const idx = Math.min(Math.floor(progress/seg), pieces.length-1);
-  const local = (progress - idx*seg) / seg;
-  const fadeStart = 0.65;
-
-  pieces.forEach((el,i)=>{
-    if(i === idx){
-      const ownFade = local > fadeStart ? 1 - (local - fadeStart) / (1 - fadeStart) : 1;
-      el.style.opacity = ownFade.toFixed(3);
-      const lift = Math.sin(local * Math.PI) * 6;
-      const zoom = 1 + Math.sin(local * Math.PI) * 0.015;
-      el.style.transform = `translateY(${-lift.toFixed(1)}px) scale(${zoom.toFixed(3)})`;
-    } else if(i === idx + 1){
-      const entry = local > fadeStart ? (local - fadeStart) / (1 - fadeStart) : 0;
-      el.style.opacity = entry.toFixed(3);
-      const drop = (1 - entry) * 18;
-      const shink = 1 - (1 - entry) * 0.03;
-      el.style.transform = `translateY(${drop.toFixed(1)}px) scale(${shink.toFixed(3)})`;
-    } else {
-      el.style.opacity = 0;
-      el.style.transform = 'translateY(18px) scale(0.97)';
-    }
-  });
-
-  const h = HERO_DATA[idx];
-  document.getElementById('heroCaptionName').textContent = h.name;
-  document.getElementById('heroCaptionPrice').textContent = h.price;
-  const descEl = document.getElementById('heroCaptionDesc');
-  if(descEl && h.desc) descEl.textContent = h.desc;
-
-  document.querySelectorAll('.view-pill').forEach(btn => {
-    btn.classList.toggle('active', parseInt(btn.dataset.idx) === idx);
-  });
-  document.querySelectorAll('.rail-dash').forEach((d,i)=>d.classList.toggle('active', i===idx));
-}
-
-function initMobileHeroAutoplay(){
-  if(!window.matchMedia('(max-width:760px)').matches) return;
-  let idx = 0;
-  const pieces = document.querySelectorAll('.jewel-piece');
-  if(!pieces.length) return;
-  setInterval(()=>{
-    switchHeroView(idx);
-    idx = (idx+1) % pieces.length;
-  }, 3600);
-}
-
-/* ============================================================
    PRODUCT DETAIL & MULTI-ANGLE LIGHTBOX MODAL
    ============================================================ */
 function openProductDetail(productId, initialTab){
   const p = PRODUCTS.find(x => x.id === productId);
   if(!p) return;
   initialTab = initialTab || 'main';
+  const outOfStock = isOutOfStock(p);
 
   const modal = document.getElementById('productModal');
   const content = document.getElementById('productModalContent');
+  const safeId = escHtml(p.id);
+  const imgSrc = initialTab === 'angles' && p.anglesImage ? p.anglesImage : (p.image || '');
 
   content.innerHTML = `
     <div class="modal-grid">
       <div>
         <div class="modal-view-main" id="modalMainDisplay">
-          <img id="modalMainImg" src="${initialTab === 'angles' && p.anglesImage ? p.anglesImage : (p.image || '')}" alt="${p.name}">
+          <img id="modalMainImg" src="${escHtml(imgSrc)}" alt="${escHtml(p.name)}">
         </div>
         ${p.anglesImage ? `
           <div class="modal-tabs">
-            <button class="modal-tab-btn ${initialTab==='main'?'active':''}" onclick="setModalTab('main','${p.id}')">✨ Product Photo</button>
-            <button class="modal-tab-btn ${initialTab==='angles'?'active':''}" onclick="setModalTab('angles','${p.id}')">📐 All Sides (360° Breakdown)</button>
+            <button class="modal-tab-btn ${initialTab==='main'?'active':''}" onclick="setModalTab('main','${safeId}')">✨ Product Photo</button>
+            <button class="modal-tab-btn ${initialTab==='angles'?'active':''}" onclick="setModalTab('angles','${safeId}')">📐 All Sides (360° Breakdown)</button>
           </div>
         ` : ''}
       </div>
       <div class="modal-info">
-        <span class="eyebrow">${capitalize(p.cat)}</span>
-        <h3>${p.name}</h3>
-        <p class="modal-price">${money(p.price)}</p>
-        <p class="modal-desc">${p.desc || 'Hand-finished luxury artificial jewellery crafted with 2-micron 22k gold polish.'}</p>
+        <span class="eyebrow">${escHtml(capitalize(p.cat))}</span>
+        <h3>${escHtml(p.name)}</h3>
+        <p class="modal-price">${money(unitPrice(p))}</p>
+        <p class="modal-desc">${escHtml(p.desc || 'Hand-finished luxury artificial jewellery crafted with 2-micron 22k gold polish.')}</p>
         <ul class="modal-features">
           <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> 22k Gold Micron Polish (Anti-Tarnish)</li>
           <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Tested for Comfort &amp; Everyday Wear</li>
           <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Dispatched in 24-48 Hours with Free Shipping</li>
         </ul>
-        <button class="btn btn--dark btn--full" onclick="addToCart('${p.id}');closeProductModal();">Add to Bag · ${money(p.price)}</button>
+        <button class="btn btn--dark btn--full" ${outOfStock ? 'disabled' : `onclick="addToCart('${safeId}');closeProductModal();"`}>${outOfStock ? 'Out of Stock' : `Add to Bag · ${money(unitPrice(p))}`}</button>
       </div>
     </div>
   `;
@@ -1352,7 +1479,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
   document.getElementById('homeCatGrid').innerHTML = CATEGORIES.map((c,i)=>{
     const img = ['images/3.png','images/1.png','images/2.png','images/3.png','images/4.png'][i];
     return `
-    <a href="#" class="cat-card2 tilt" onclick="navigate('shop','${c.id}');return false;">
+    <a href="#shop/${c.id}" class="cat-card2 tilt" onclick="navigate('shop','${c.id}');return false;">
       <div class="cat-card2-img">
         <img src="${img}" alt="${c.name}" class="cat-card2-img-src" onerror="this.outerHTML='${jewel(c.jewel)}'">
       </div>
@@ -1363,7 +1490,22 @@ document.addEventListener('DOMContentLoaded', ()=>{
     </a>`;
   }).join('');
 
-  document.getElementById('bestGrid').innerHTML = FEATURED_IDS.map(id=>productCard(PRODUCTS.find(p=>p.id===id))).join('');
+  const phoneLink = document.getElementById('contactPhoneLink');
+  if(phoneLink){ phoneLink.textContent = STORE_CONFIG.phone; phoneLink.href = 'tel:' + STORE_CONFIG.phone.replace(/\s+/g, ''); }
+  const hoursEl = document.getElementById('contactHoursText');
+  if(hoursEl) hoursEl.textContent = STORE_CONFIG.hours;
+  const emailLink = document.getElementById('contactEmailLink');
+  if(emailLink){ emailLink.textContent = STORE_CONFIG.email; emailLink.href = 'mailto:' + STORE_CONFIG.email; }
+  const igEl = document.getElementById('footerInstagram');
+  if(igEl) igEl.href = STORE_CONFIG.instagram;
+  const fbEl = document.getElementById('footerFacebook');
+  if(fbEl) fbEl.href = STORE_CONFIG.facebook;
+  const pinEl = document.getElementById('footerPinterest');
+  if(pinEl) pinEl.href = STORE_CONFIG.pinterest;
+  const waEl = document.getElementById('footerWhatsapp');
+  if(waEl) waEl.href = 'https://wa.me/' + String(STORE_CONFIG.whatsapp).replace(/\D/g, '');
+
+  renderFeatured();
 
   document.getElementById('craftJewel').innerHTML = jewel('ring');
 
@@ -1384,17 +1526,10 @@ document.addEventListener('DOMContentLoaded', ()=>{
   renderPolicy('shipping');
   bindTilts();
   updateCartUI();
+  loadStorefrontProducts();
 
-  const home = document.querySelector('.page[data-page="home"]');
-  const homeActive = home && home.classList.contains('active');
-  if(homeActive){
-    const oldHero = document.getElementById('heroWrap');
-    if(oldHero){
-      window.addEventListener('scroll', ()=>requestAnimationFrame(onHeroScroll), {passive:true});
-      window.addEventListener('resize', onHeroScroll);
-      buildHero();
-      onHeroScroll();
-      initMobileHeroAutoplay();
-    }
+  const initialRoute = parseRouteHash(window.location.hash);
+  if(initialRoute.pageId !== 'home' || initialRoute.param){
+    window.navigate(initialRoute.pageId, initialRoute.param);
   }
 });

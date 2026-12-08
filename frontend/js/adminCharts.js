@@ -8,6 +8,14 @@
 
   function $$(id){ return document.getElementById(id); }
   function money(n){ return '₹' + Math.round(n||0).toLocaleString('en-IN'); }
+  const escHtml = window.escHtml || function(v){
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  };
 
   function validOrders(){
     return Object.values(window.STORE ? (STORE.orders||{}) : {}).filter(o => typeof o === 'object' && o.status !== -1);
@@ -85,18 +93,19 @@
     const low = prods.filter(p => (p.stock||0) < 5).sort((a,b)=>(a.stock||0)-(b.stock||0));
     const out = prods.filter(p => (p.stock||0) === 0);
     const rows = low.map(p => {
-      const visual = p.image ? `<img src="${p.image}" alt="">` : `<span class="jewel-svg-wrap">${(typeof jewel === 'function' ? jewel(p.jewel) : '')}</span>`;
+      const visual = p.image ? `<img src="${escHtml(p.image)}" alt="">` : `<span class="jewel-svg-wrap">${(typeof jewel === 'function' ? jewel(p.jewel) : '')}</span>`;
       const outOfStock = (p.stock||0) === 0;
+      const encPid = encodeURIComponent(p.id);
       return `<div class="lowstock-row">
         <div class="lowstock-thumb">${visual}</div>
         <div class="lowstock-info">
-          <div class="lowstock-name">${p.name}</div>
-          <div class="lowstock-cat">${capitalizeFirst(p.cat)} · ${money(p.price)}</div>
+          <div class="lowstock-name">${escHtml(p.name)}</div>
+          <div class="lowstock-cat">${escHtml(capitalizeFirst(p.cat))} · ${money(p.price)}</div>
         </div>
         <div class="lowstock-count">
-          <span class="stock-badge stock-${outOfStock?'out':'low'}">${p.stock||0} left</span>
+          <span class="stock-badge stock-${outOfStock?'out':'low'}">${Number(p.stock)||0} left</span>
         </div>
-        <button class="btn btn--gold btn--small" onclick="window._restockOne('${p.id}')">Restock</button>
+        <button class="btn btn--gold btn--small" onclick="window._restockOne(decodeURIComponent('${encPid}'))">Restock</button>
       </div>`;
     }).join('');
     const empty = !low.length ? `<div class="empty-state compact"><p>✓ All products are well-stocked right now.</p></div>` : '';
@@ -122,12 +131,13 @@
             const sLabel = s === -1 ? 'Cancelled' : (STEPS[s] || '');
             const sCls = s === -1 ? 'cancelled' : (s === 5 ? 'delivered' : (s >= 3 ? 'shipping' : (s >= 1 ? 'processing' : 'placed')));
             const cust = (o.customer && o.customer.name) || '—';
+            const encOid = encodeURIComponent(o.id);
             return `<tr>
-              <td class="mono">${o.id}</td>
-              <td>${cust}</td>
+              <td class="mono">${escHtml(o.id)}</td>
+              <td>${escHtml(cust)}</td>
               <td>${money(o.total)}</td>
-              <td><span class="mini-status mini-status-${sCls}">${sLabel}</span></td>
-              <td><button class="btn btn--small btn--outline" onclick="window._advanceFromOverview('${o.id}')">${s === 5 || s === -1 ? 'View' : 'Advance'}</button></td>
+              <td><span class="mini-status mini-status-${sCls}">${escHtml(sLabel)}</span></td>
+              <td><button class="btn btn--small btn--outline" onclick="window._advanceFromOverview(decodeURIComponent('${encOid}'))">${s === 5 || s === -1 ? 'View' : 'Advance'}</button></td>
             </tr>`;
           }).join('') || `<tr><td colspan="5"><div class="empty-state compact"><p>No orders yet.</p></div></td></tr>`}
         </tbody>
@@ -143,7 +153,7 @@
         ? window.getAdminAuthHeaders()
         : { 'Authorization': 'Bearer ' + (localStorage.getItem('ajora_admin_jwt')||'') };
 
-      const res = await fetch(`${API_BASE_URL}/admin/dashboard/stats`, { headers });
+      const res = await fetch(`${API_BASE_URL}/admin/products/dashboard/stats`, { headers });
       if(res.ok){
         const data = await res.json();
         if(data.stats){
@@ -395,8 +405,10 @@
       const y = padT + i*rowH + 6;
       const w = (it.rev/maxR) * innerW;
       const h = rowH - 14;
+      const rawName = String(it.name || '');
+      const shortName = rawName.length > 34 ? rawName.slice(0,34)+'…' : rawName;
       bars += `<rect x="${padL}" y="${y}" width="${w.toFixed(1)}" height="${h}" rx="2" class="hbar"/>
-        <text x="${padL+8}" y="${y+h/2+4}" class="hbar-label" text-anchor="start">${it.name.length > 34 ? it.name.slice(0,34)+'…' : it.name} <tspan class="hbar-qty">× ${it.qty}</tspan></text>
+        <text x="${padL+8}" y="${y+h/2+4}" class="hbar-label" text-anchor="start">${escHtml(shortName)} <tspan class="hbar-qty">× ${Number(it.qty)||0}</tspan></text>
         <text x="${W-12}" y="${y+h/2+4}" class="hbar-val" text-anchor="end">${money(it.rev)}</text>`;
     });
     container.innerHTML = `
@@ -504,13 +516,28 @@
   }
 
   /* ---------- Overview action helpers ---------- */
-  window._restockAllLow = function(){
+  window._restockAllLow = async function(){
+    if(typeof window._restockAllProd === 'function'){
+      await window._restockAllProd();
+      if(overviewVisible) renderAdminOverview();
+      return;
+    }
     const n = typeof restockLowStock === 'function' ? restockLowStock() : 0;
     if(n > 0 && typeof toast === 'function') toast(`Restocked ${n} low-stock products → 25.`);
     if(overviewVisible) renderAdminOverview();
   };
-  window._restockOne = function(pid){
-    try { editProduct(pid, {stock: 25}); } catch(e){}
+  window._restockOne = async function(pid){
+    try { editProduct(pid, {stock: 25, status: 'Active'}); } catch(e){}
+    try {
+      const headers = (typeof window.getAdminAuthHeaders === 'function')
+        ? window.getAdminAuthHeaders(true)
+        : { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (localStorage.getItem('ajora_admin_jwt')||'') };
+      await fetch(`${API_BASE_URL}/admin/products/${encodeURIComponent(pid)}`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({ stock: 25, status: 'Active' })
+      });
+    } catch(e){}
     if(overviewVisible) renderAdminOverview();
     if(typeof toast === 'function') toast('Product restocked → 25.');
   };
@@ -519,7 +546,11 @@
       const o = (STORE.orders||{})[oid];
       if(!o) return;
       if(o.status >= 0 && o.status < 5){
-        setOrderStatus(oid, o.status+1, 'Admin');
+        const next = o.status + 1;
+        setOrderStatus(oid, next, 'Admin');
+        if(typeof window.syncOrderStatusToBackend === 'function'){
+          window.syncOrderStatusToBackend(oid, next);
+        }
         if(typeof toast === 'function') toast(`${oid} status advanced.`);
       } else {
         if(typeof switchAdminTab === 'function') switchAdminTab('orders');

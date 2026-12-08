@@ -75,7 +75,15 @@ function validateOrderPayload(req, res, next) {
  */
 function validateStatusUpdate(req, res, next) {
   const { status } = req.body;
-  const allowedStatuses = ['New Order', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+  const allowedStatuses = [
+    'Order Placed',
+    'Confirmed',
+    'Packed',
+    'Shipped',
+    'Out for Delivery',
+    'Delivered',
+    'Cancelled'
+  ];
 
   if (!status || !allowedStatuses.includes(status)) {
     return res.status(400).json({

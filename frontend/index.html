@@ -5,6 +5,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ajora Collection — Artificial Jewellery, Made to Be Remembered</title>
+  <meta name="description" content="Shop handcrafted 22k gold-polished artificial jewellery from Ajora Collection — necklaces, jhumka earrings, bangles, rings, and bracelets with complimentary shipping across India above ₹999.">
+  <meta name="keywords" content="Ajora Collection, artificial jewellery India, gold plated jewellery, necklaces, jhumka earrings, bangles, rings, bracelets">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#1C1917">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ajora Collection">
+  <meta property="og:title" content="Ajora Collection — Artificial Jewellery, Made to Be Remembered">
+  <meta property="og:description" content="Discover handcrafted artificial jewellery cast in brass and finished in 2-micron gold polish. Complimentary shipping across India on orders above ₹999.">
+  <meta property="og:image" content="images/aj.jpg">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Ajora Collection — Artificial Jewellery, Made to Be Remembered">
+  <meta name="twitter:description" content="Handcrafted artificial jewellery built for wedding seasons and everyday wear. Free shipping across India above ₹999.">
+  <meta name="twitter:image" content="images/aj.jpg">
   <link rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%97%86%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,7 +58,7 @@
           <line x1="3" y1="18" x2="21" y2="18" />
         </svg>
       </button>
-      <a href="#" class="logo" onclick="navigate('home');return false;">
+      <a href="#home" class="logo" onclick="navigate('home');return false;">
         <span class="logo-mark">
           <svg viewBox="0 0 48 48" class="logo-diamond">
             <path d="M24 2 L34 14 L24 46 L14 14 Z" fill="none" stroke="currentColor" stroke-width="2" />
@@ -57,11 +71,11 @@
         </div>
       </a>
       <nav class="main-nav" id="mainNav">
-        <a href="#" data-page="home" onclick="navigate('home');return false;">HOME</a>
-        <a href="#" data-page="shop" onclick="navigate('shop');return false;">SHOP</a>
-        <a href="#" data-page="collections" onclick="navigate('collections');return false;">COLLECTIONS</a>
-        <a href="#" data-page="about" onclick="navigate('about');return false;">ABOUT US</a>
-        <a href="#" data-page="contact" onclick="navigate('contact');return false;">CONTACT US</a>
+        <a href="#home" data-page="home" onclick="navigate('home');return false;">HOME</a>
+        <a href="#shop" data-page="shop" onclick="navigate('shop');return false;">SHOP</a>
+        <a href="#collections" data-page="collections" onclick="navigate('collections');return false;">COLLECTIONS</a>
+        <a href="#about" data-page="about" onclick="navigate('about');return false;">ABOUT US</a>
+        <a href="#contact" data-page="contact" onclick="navigate('contact');return false;">CONTACT US</a>
       </nav>
       <div class="nav-icons">
         <button onclick="toggleSearch()" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -326,7 +340,7 @@
             </svg>
             <div>
               <h4>Call / WhatsApp</h4>
-              <p>+91 00000 00000 · Mon–Sat, 10am–7pm</p>
+              <p><a href="tel:+910000000000" id="contactPhoneLink">+91 00000 00000</a> · <span id="contactHoursText">Mon–Sat, 10am–7pm</span></p>
             </div>
           </div>
           <div class="contact-info-card">
@@ -336,7 +350,7 @@
             </svg>
             <div>
               <h4>Email</h4>
-              <p>hello@ajoracollection.in</p>
+              <p><a href="mailto:hello@ajoracollection.in" id="contactEmailLink">hello@ajoracollection.in</a></p>
             </div>
           </div>
         </div>
@@ -427,6 +441,7 @@
         </div>
         <p class="otp-error" id="otpError" style="display:none;">Invalid code. Please try again.</p>
         <button class="btn btn--dark otp-verify-btn" id="otpVerifyBtn" onclick="verifyOtp()">Verify & Sign In</button>
+        <p class="otp-resend">Didn't receive the code? <button type="button" class="linklike" id="otpResendBtn" onclick="resendOtp()">Resend code <span id="otpTimer"></span></button></p>
       </div>
     </div>
 
@@ -515,9 +530,9 @@
                 pattern="[0-9]{6}"></div>
             <p class="eyebrow" style="margin-top:1.2rem;">Payment Method</p>
             <div class="pay-methods">
-              <label class="pay-method"><input type="radio" name="pay" checked> Cash on Delivery</label>
-              <label class="pay-method"><input type="radio" name="pay"> UPI</label>
-              <label class="pay-method"><input type="radio" name="pay"> Credit / Debit Card</label>
+              <label class="pay-method"><input type="radio" name="pay" value="Cash on Delivery" checked> Cash on Delivery</label>
+              <label class="pay-method"><input type="radio" name="pay" value="UPI"> UPI <span style="margin-left:auto;font-size:.75rem;color:var(--gold-deep);font-weight:600;">Razorpay</span></label>
+              <label class="pay-method"><input type="radio" name="pay" value="Credit / Debit Card"> Credit / Debit Card <span style="margin-left:auto;font-size:.75rem;color:var(--gold-deep);font-weight:600;">Razorpay</span></label>
             </div>
             <button class="btn btn--dark btn--full" type="submit" id="placeOrderBtn">Place Order</button>
           </form>
@@ -578,19 +593,23 @@
               <span class="admin-login-tag">— ADMIN PORTAL —</span>
             </div>
           </div>
-          <!-- STEP 1: PASSWORD -->
+          <!-- STEP 1: CREDENTIALS -->
           <div id="adminStep1Wrap">
             <h3 class="admin-login-head">Sign in to Dashboard</h3>
             <p class="admin-login-sub">Manage orders, inventory, and insights from one place.</p>
             <form class="admin-login-form" onsubmit="handleAdminLoginSubmit(event)">
               <div class="form-field">
+                <label>Admin Email</label>
+                <input type="email" id="adminEmail" required value="admin@ajoracollection.com" placeholder="admin@ajoracollection.com"
+                  autocomplete="username">
+              </div>
+              <div class="form-field">
                 <label>Admin Security Password</label>
-                <input type="password" id="adminPassword" required placeholder="Enter admin password" minlength="4"
+                <input type="password" id="adminPassword" required placeholder="Enter admin password" minlength="6"
                   autocomplete="current-password">
               </div>
-              <p class="admin-login-hint">Demo password: <strong>admin123</strong></p>
               <button class="btn btn--gold btn--full" type="submit" id="adminLoginBtn">
-                <span>Continue to Step 2</span>
+                <span>Sign In to Dashboard</span>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                   <polyline points="12 5 19 12 12 19"></polyline>
@@ -600,39 +619,7 @@
             <button class="admin-login-back" onclick="navigate('home')">← Back to store</button>
           </div>
 
-          <!-- STEP 2: TWO-STEP VERIFICATION -->
-          <div id="admin2faWrap" style="display:none;">
-            <div class="admin-2fa-step-badge">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              </svg>
-              <span>Step 2 of 2: Two-Step Verification</span>
-            </div>
-            <h3 class="admin-login-head" style="margin-top:0.6rem;">Enter Security Code</h3>
-            <p class="admin-login-sub" id="admin2faSubtext">A 6-digit authentication code has been dispatched for this session.</p>
-            
-            <div class="admin-2fa-code-box">
-              <span class="admin-2fa-code-label">🔑 Generated Security Code</span>
-              <div class="admin-2fa-code-val" id="admin2faCodeDisplay">------</div>
-            </div>
-
-            <div class="otp-inputs admin-otp-inputs" id="adminOtpInputs">
-              <input type="text" maxlength="1" class="admin-otp-digit" data-idx="0" inputmode="numeric">
-              <input type="text" maxlength="1" class="admin-otp-digit" data-idx="1" inputmode="numeric">
-              <input type="text" maxlength="1" class="admin-otp-digit" data-idx="2" inputmode="numeric">
-              <input type="text" maxlength="1" class="admin-otp-digit" data-idx="3" inputmode="numeric">
-              <input type="text" maxlength="1" class="admin-otp-digit" data-idx="4" inputmode="numeric">
-              <input type="text" maxlength="1" class="admin-otp-digit" data-idx="5" inputmode="numeric">
-            </div>
-            <p class="otp-error" id="adminOtpError" style="display:none;margin:0.6rem 0;">Invalid verification code. Please try again.</p>
-
-            <button class="btn btn--gold btn--full" type="button" id="adminVerify2faBtn" onclick="verifyAdmin2fa()">Verify & Access Dashboard</button>
-            
-            <div class="admin-2fa-footer">
-              <button class="linklike" type="button" onclick="resendAdmin2fa()">Resend code <span id="admin2faTimer">(30s)</span></button>
-              <button class="linklike" type="button" onclick="backToAdminStep1()">← Change password</button>
-            </div>
-          </div>
+          <div id="admin2faWrap" style="display:none;"></div>
         </div>
       </div>
 
@@ -754,7 +741,7 @@
   <footer class="site-footer site-footer--ref">
     <div class="footer-grid footer-grid--ref">
       <div class="footer-brand footer-brand--ref">
-        <a href="#" class="logo logo--footer" onclick="navigate('home');return false;">
+        <a href="#home" class="logo logo--footer" onclick="navigate('home');return false;">
           <span class="logo-mark" style="color:var(--gold-light);">
             <svg viewBox="0 0 48 48" class="logo-diamond">
               <path d="M24 2 L34 14 L24 46 L14 14 Z" fill="none" stroke="currentColor" stroke-width="2" />
@@ -769,22 +756,22 @@
         <p>Ajora Collection brings you the most beautiful range of artificial jewellery that adds sparkle to every
           moment.</p>
         <div class="footer-soc footer-soc--ref">
-          <a href="https://instagram.com/ajoracollection" target="_blank" rel="noopener" aria-label="Instagram"><svg
+          <a href="https://instagram.com/ajoracollection" id="footerInstagram" target="_blank" rel="noopener" aria-label="Instagram"><svg
               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <rect x="3" y="3" width="18" height="18" rx="5" />
               <circle cx="12" cy="12" r="4" />
               <circle cx="17.5" cy="6.5" r="1" />
             </svg></a>
-          <a href="https://facebook.com/ajoracollection" target="_blank" rel="noopener" aria-label="Facebook"><svg
+          <a href="https://facebook.com/ajoracollection" id="footerFacebook" target="_blank" rel="noopener" aria-label="Facebook"><svg
               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M15 8h-2a3 3 0 0 0-3 3v9M9 13h6" />
             </svg></a>
-          <a href="https://pinterest.com/ajoracollection" target="_blank" rel="noopener" aria-label="Pinterest"><svg
+          <a href="https://pinterest.com/ajoracollection" id="footerPinterest" target="_blank" rel="noopener" aria-label="Pinterest"><svg
               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <circle cx="12" cy="12" r="9" />
               <path d="M9 17c1-3 1.5-5 1.5-6.8a2.3 2.3 0 0 1 4.5.5c0 1.7-1 3.6-2.5 3.6-1 0-1.7-.7-1.5-1.7" />
             </svg></a>
-          <a href="https://wa.me/910000000000" target="_blank" rel="noopener" aria-label="WhatsApp"><svg
+          <a href="https://wa.me/910000000000" id="footerWhatsapp" target="_blank" rel="noopener" aria-label="WhatsApp"><svg
               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M3 21l1.6-4.8A8 8 0 1 1 8.8 19.4z" />
             </svg></a>
@@ -793,13 +780,13 @@
       <div>
         <h5>Quick Links</h5>
         <ul>
-          <li><a href="#" onclick="navigate('home');return false;">Home</a></li>
-          <li><a href="#" onclick="navigate('shop');return false;">Shop</a></li>
-          <li><a href="#" onclick="navigate('collections');return false;">Collections</a></li>
-          <li><a href="#" onclick="navigate('about');return false;">About Us</a></li>
-          <li><a href="#" onclick="navigate('contact');return false;">Contact Us</a></li>
-          <li><a href="#" onclick="navigate('track');return false;">Track Order</a></li>
-          <li><a href="#" onclick="navigate('faq');return false;">FAQs</a></li>
+          <li><a href="#home" onclick="navigate('home');return false;">Home</a></li>
+          <li><a href="#shop" onclick="navigate('shop');return false;">Shop</a></li>
+          <li><a href="#collections" onclick="navigate('collections');return false;">Collections</a></li>
+          <li><a href="#about" onclick="navigate('about');return false;">About Us</a></li>
+          <li><a href="#contact" onclick="navigate('contact');return false;">Contact Us</a></li>
+          <li><a href="#track" onclick="navigate('track');return false;">Track Order</a></li>
+          <li><a href="#faq" onclick="navigate('faq');return false;">FAQs</a></li>
         </ul>
       </div>
       <div>
@@ -807,10 +794,10 @@
         <ul>
           <li><button onclick="goAccount()">My Account</button></li>
           <li><button onclick="goAccount()">Order History</button></li>
-          <li><a href="#" onclick="navigate('policy','shipping');return false;">Shipping Policy</a></li>
-          <li><a href="#" onclick="navigate('policy','returns');return false;">Return &amp; Refund Policy</a></li>
-          <li><a href="#" onclick="navigate('policy','terms');return false;">Terms &amp; Conditions</a></li>
-          <li><a href="#" onclick="navigate('policy','privacy');return false;">Privacy Policy</a></li>
+          <li><a href="#policy/shipping" onclick="navigate('policy','shipping');return false;">Shipping Policy</a></li>
+          <li><a href="#policy/returns" onclick="navigate('policy','returns');return false;">Return &amp; Refund Policy</a></li>
+          <li><a href="#policy/terms" onclick="navigate('policy','terms');return false;">Terms &amp; Conditions</a></li>
+          <li><a href="#policy/privacy" onclick="navigate('policy','privacy');return false;">Privacy Policy</a></li>
         </ul>
       </div>
       <div class="footer-news footer-news--ref">
@@ -837,10 +824,11 @@
   </footer>
 
   <script>
-    window.API_BASE_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    window.API_BASE_URL = (window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
       ? 'http://localhost:5000/api'
       : '/api';
   </script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
   <script src="js/adminData.js"></script>
   <script src="js/script.js"></script>
   <script src="js/adminNav.js"></script>

@@ -109,10 +109,28 @@ const OrderSchema = new mongoose.Schema(
       enum: ['Pending', 'Paid', 'Failed'],
       default: 'Pending'
     },
+    razorpayOrderId: {
+      type: String,
+      trim: true,
+      default: null
+    },
+    razorpayPaymentId: {
+      type: String,
+      trim: true,
+      default: null
+    },
     status: {
       type: String,
-      enum: ['New Order', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
-      default: 'New Order',
+      enum: [
+        'Order Placed',
+        'Confirmed',
+        'Packed',
+        'Shipped',
+        'Out for Delivery',
+        'Delivered',
+        'Cancelled'
+      ],
+      default: 'Order Placed',
       index: true
     },
     notificationStatus: {

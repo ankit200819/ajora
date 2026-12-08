@@ -1,3 +1,5 @@
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
@@ -5,7 +7,6 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const mongoose = require('mongoose');
 
-const path = require('path');
 const connectDB = require('./config/db');
 const orderRoutes = require('./routes/orderRoutes');
 const productRoutes = require('./routes/productRoutes');
@@ -15,20 +16,38 @@ const uploadRoutes = require('./routes/uploadRoutes');
 const { seedDefaultAdminIfNeeded } = require('./controllers/adminAuthController');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const { apiLimiter } = require('./middleware/rateLimiter');
+const { isRazorpayConfigured } = require('./services/razorpayService');
 const logger = require('./utils/logger');
 
 // Initialize Express app
 const app = express();
+app.set('trust proxy', 1);
 
 // Connect to Database & Seed Initial Data
-connectDB().then(() => {
-  seedDefaultAdminIfNeeded();
+let dbReadyPromise = connectDB().then(() => seedDefaultAdminIfNeeded());
+
+// Ensure MongoDB connection is ready before handling serverless requests
+app.use(async (req, res, next) => {
+  if (!process.env.VERCEL || mongoose.connection.readyState === 1) {
+    return next();
+  }
+  try {
+    await dbReadyPromise;
+    if (mongoose.connection.readyState !== 1) {
+      dbReadyPromise = connectDB().then(() => seedDefaultAdminIfNeeded());
+      await dbReadyPromise;
+    }
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
 
-// Security Middleware
+// Security Middleware (contentSecurityPolicy disabled so Razorpay Checkout & SPA handlers load)
 app.use(
   helmet({
-    crossOriginResourcePolicy: { policy: 'cross-origin' }
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: false
   })
 );
 
@@ -43,6 +62,9 @@ app.use(
       if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
+      if (process.env.NODE_ENV === 'production') {
+        return callback(new Error('Not allowed by CORS'));
+      }
       return callback(null, true);
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -52,8 +74,8 @@ app.use(
 );
 
 // Body Parsers with size limits
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+app.use(express.json({ limit: '200kb' }));
+app.use(express.urlencoded({ extended: true, limit: '200kb' }));
 
 // Static directory for uploaded product images
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -77,6 +99,7 @@ const healthHandler = (req, res) => {
     timestamp: new Date().toISOString(),
     uptime: `${Math.floor(process.uptime())}s`,
     database: dbStatus,
+    razorpayConfigured: isRazorpayConfigured(),
     whatsappConfigured: Boolean(
       process.env.META_ACCESS_TOKEN &&
       !process.env.META_ACCESS_TOKEN.includes('YOUR_META') &&
@@ -97,14 +120,26 @@ app.get('/health', healthHandler);
   app.use(`${prefix}/upload`, uploadRoutes);
 });
 
-// Serve static frontend assets (HTML, CSS, JS, Images)
-const rootDir = path.join(__dirname, '..');
-app.use(express.static(rootDir));
+// Serve static frontend assets explicitly from /frontend (never expose repo root, /backend, or dotfiles)
+const frontendDir = path.join(__dirname, '..', 'frontend');
+app.use('/css', express.static(path.join(frontendDir, 'css')));
+app.use('/js', express.static(path.join(frontendDir, 'js')));
+app.use('/images', express.static(path.join(frontendDir, 'images')));
+app.get(['/', '/index.html'], (req, res) => {
+  res.sendFile(path.join(frontendDir, 'index.html'));
+});
 
-// SPA Fallback: serve index.html for non-API web routes
+// SPA Fallback: serve frontend/index.html only for non-API, non-file web routes
 app.get('*', (req, res, next) => {
-  if (req.path.startsWith('/api')) return next();
-  res.sendFile(path.join(rootDir, 'index.html'));
+  if (
+    req.path.startsWith('/api') ||
+    req.path.startsWith('/backend') ||
+    req.path.startsWith('/.') ||
+    path.extname(req.path)
+  ) {
+    return next();
+  }
+  res.sendFile(path.join(frontendDir, 'index.html'));
 });
 
 // Fallback & Error Handlers

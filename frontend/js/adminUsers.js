@@ -5,6 +5,14 @@
   let state = { search:'', page:1, per:25 };
   function $$(id){ return document.getElementById(id); }
   function money(n){ return '₹' + Math.round(n||0).toLocaleString('en-IN'); }
+  const escHtml = window.escHtml || function(v){
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  };
   function fmtDate(ts){
     if(!ts) return '—';
     const d = new Date(ts);
@@ -58,7 +66,7 @@
       <div class="admin-toolbar">
         <div class="admin-search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg>
-          <input placeholder="Search by name, email, or mobile…" value="${state.search}" oninput="window._uSearch(this.value)">
+          <input placeholder="Search by name, email, or mobile…" value="${escHtml(state.search)}" oninput="window._uSearch(this.value)">
         </div>
       </div>
       <div id="adminUsersTable"></div>
@@ -83,19 +91,20 @@
     const rows = pageList.map(u => {
       const nm = fullName(u);
       const initial = (nm.charAt(0) || '?').toUpperCase();
+      const userKey = encodeURIComponent(String(u.email||(u.mobile||u.joinedAt)||''));
       return `<tr>
-        <td><div class="u-avatar" style="background:${window.avatarBg(u.email||u.id||nm)};">${initial}</div></td>
+        <td><div class="u-avatar" style="background:${window.avatarBg(u.email||u.id||nm)};">${escHtml(initial)}</div></td>
         <td>
-          <div class="uname">${nm}</div>
-          <div class="usub mono">${u.email||'—'}</div>
+          <div class="uname">${escHtml(nm)}</div>
+          <div class="usub mono">${escHtml(u.email||'—')}</div>
         </td>
-        <td class="mono small">${u.mobile||u.phone||'—'}</td>
-        <td>${fmtDate(u.joinedAt)}</td>
+        <td class="mono small">${escHtml(u.mobile||u.phone||'—')}</td>
+        <td>${escHtml(fmtDate(u.joinedAt))}</td>
         <td class="center">${u.ordersCount||0}</td>
         <td class="strong mono">${money(u.totalSpent||0)}</td>
-        <td>${u.lastOrderDate || '—'}</td>
+        <td>${escHtml(u.lastOrderDate || '—')}</td>
         <td class="row-actions">
-          <button class="btn btn--small btn--outline" onclick="showUserDetail('${u.email||(u.mobile||u.joinedAt)}')">View</button>
+          <button class="btn btn--small btn--outline" onclick="showUserDetail(decodeURIComponent('${userKey}'))">View</button>
         </td>
       </tr>`;
     }).join('');
@@ -162,34 +171,35 @@
       const STEPS = window.STEPS || [];
       const sLabel = s === -1 ? 'Cancelled' : (STEPS[s]||'Step '+s);
       const sCls = s === -1 ? 'cancelled' : (s === 5 ? 'delivered' : (s >= 3 ? 'shipping' : (s >= 1 ? 'processing' : 'placed')));
+      const encId = encodeURIComponent(id);
       return `<tr>
-        <td class="mono strong">${id}</td>
-        <td>${o.placedOn||''}</td>
+        <td class="mono strong">${escHtml(id)}</td>
+        <td>${escHtml(o.placedOn||'')}</td>
         <td class="mono">${money(o.total||0)}</td>
-        <td><span class="mini-status mini-status-${sCls}">${sLabel}</span></td>
-        <td><button class="btn btn--small btn--outline" onclick="closeAdminModal(); switchAdminTab('orders'); setTimeout(function(){ showOrderDetail('${id}');},120);">Open →</button></td>
+        <td><span class="mini-status mini-status-${sCls}">${escHtml(sLabel)}</span></td>
+        <td><button class="btn btn--small btn--outline" onclick="closeAdminModal(); switchAdminTab('orders'); setTimeout(function(){ showOrderDetail(decodeURIComponent('${encId}'));},120);">Open →</button></td>
       </tr>`;
     }).filter(Boolean).join('');
     const html = `
       <div class="admin-modal-head">
         <div class="user-head-wrap">
-          <div class="u-avatar big" style="background:${window.avatarBg(u.email||nm)};">${(nm.charAt(0)||'?').toUpperCase()}</div>
+          <div class="u-avatar big" style="background:${window.avatarBg(u.email||nm)};">${escHtml((nm.charAt(0)||'?').toUpperCase())}</div>
           <div>
-            <h3>${nm}</h3>
-            <p class="admin-modal-sub">${u.email||'—'} · ${u.mobile||u.phone||'—'} · joined ${fmtDate(u.joinedAt)}</p>
+            <h3>${escHtml(nm)}</h3>
+            <p class="admin-modal-sub">${escHtml(u.email||'—')} · ${escHtml(u.mobile||u.phone||'—')} · joined ${escHtml(fmtDate(u.joinedAt))}</p>
           </div>
         </div>
         <div class="user-kpi-row">
           <div class="ukpi"><span>Orders</span><strong>${u.ordersCount||0}</strong></div>
           <div class="ukpi"><span>Spent</span><strong>${money(u.totalSpent||0)}</strong></div>
-          <div class="ukpi"><span>Last</span><strong>${u.lastOrderDate||'—'}</strong></div>
+          <div class="ukpi"><span>Last</span><strong>${escHtml(u.lastOrderDate||'—')}</strong></div>
         </div>
       </div>
       <div class="admin-form-grid">
         <div>
           <h4 class="oh4">Addresses</h4>
           <div class="addr-list">
-            ${addr.map((a,i)=>`<div class="addr-card"><span class="addr-no">${i+1}</span>${a}</div>`).join('')}
+            ${addr.map((a,i)=>`<div class="addr-card"><span class="addr-no">${i+1}</span>${escHtml(a)}</div>`).join('')}
           </div>
           <h4 class="oh4 mt">Preferences</h4>
           <ul class="pref-list">

@@ -17,6 +17,14 @@
     action: 'All',
   };
   function $$(id){ return document.getElementById(id); }
+  const escHtml = window.escHtml || function(v){
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  };
   function iconFor(action){
     const a = action || '';
     if(/created/i.test(a)) return '＋';
@@ -101,19 +109,19 @@
     const rows = shown.map(l => {
       const col = colourFor(l.action);
       return `<tr>
-        <td class="log-ts mono small">${fmt(l.timestamp)}</td>
+        <td class="log-ts mono small">${escHtml(fmt(l.timestamp))}</td>
         <td class="log-admin">
-          <span class="log-dot">${(l.admin||'A').charAt(0).toUpperCase()}</span>
-          <span>${l.admin||'—'}</span>
+          <span class="log-dot">${escHtml((l.admin||'A').charAt(0).toUpperCase())}</span>
+          <span>${escHtml(l.admin||'—')}</span>
         </td>
         <td>
           <span class="log-chip ${col}">
             <span class="log-chip-icon">${iconFor(l.action)}</span>
-            ${l.action||'—'}
+            ${escHtml(l.action||'—')}
           </span>
         </td>
-        <td class="mono small">${l.target||'—'}</td>
-        <td>${l.summary||''}</td>
+        <td class="mono small">${escHtml(l.target||'—')}</td>
+        <td>${escHtml(l.summary||'')}</td>
       </tr>`;
     }).join('');
     wrap.innerHTML = `<div class="admin-table-wrap">

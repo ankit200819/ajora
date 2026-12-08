@@ -3,6 +3,15 @@ const logger = require('../utils/logger');
 
 let transporter = null;
 
+function escHtml(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function getTransporter() {
   if (transporter) return transporter;
 
@@ -49,14 +58,15 @@ async function sendOrderConfirmationEmail(order) {
     .map(
       item => `
       <tr>
-        <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.name}</td>
-        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${item.qty}</td>
-        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">₹${(item.price * item.qty).toLocaleString('en-IN')}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #eee;">${escHtml(item.name)}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${Number(item.qty) || 0}</td>
+        <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">₹${(Number(item.price || 0) * Number(item.qty || 0)).toLocaleString('en-IN')}</td>
       </tr>
     `
     )
     .join('');
 
+  const safeOrderId = escHtml(order.orderId);
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
       <div style="background-color: #1a1a1a; color: #fff; padding: 20px; text-align: center;">
@@ -65,8 +75,8 @@ async function sendOrderConfirmationEmail(order) {
       </div>
 
       <div style="padding: 24px; border: 1px solid #eee; background-color: #fafafa;">
-        <h2 style="margin-top: 0; color: #222;">Order Confirmation #${order.orderId}</h2>
-        <p>Hi <strong>${order.customerName}</strong>,</p>
+        <h2 style="margin-top: 0; color: #222;">Order Confirmation #${safeOrderId}</h2>
+        <p>Hi <strong>${escHtml(order.customerName)}</strong>,</p>
         <p>We've received your order and are currently getting it ready for dispatch.</p>
 
         <table style="width: 100%; border-collapse: collapse; margin: 20px 0; background: #fff; border: 1px solid #eee;">
@@ -83,23 +93,23 @@ async function sendOrderConfirmationEmail(order) {
           <tfoot>
             <tr>
               <td colspan="2" style="padding: 10px; font-weight: bold; text-align: right;">Subtotal:</td>
-              <td style="padding: 10px; text-align: right;">₹${(order.subtotal || order.totalAmount).toLocaleString('en-IN')}</td>
+              <td style="padding: 10px; text-align: right;">₹${Number(order.subtotal || order.totalAmount || 0).toLocaleString('en-IN')}</td>
             </tr>
             <tr>
               <td colspan="2" style="padding: 10px; font-weight: bold; text-align: right;">Shipping:</td>
-              <td style="padding: 10px; text-align: right;">${order.shippingFee === 0 || !order.shippingFee ? 'Free' : '₹' + order.shippingFee}</td>
+              <td style="padding: 10px; text-align: right;">${order.shippingFee === 0 || !order.shippingFee ? 'Free' : '₹' + Number(order.shippingFee)}</td>
             </tr>
             <tr style="background: #fdf8eb;">
               <td colspan="2" style="padding: 12px 10px; font-weight: bold; text-align: right; font-size: 16px;">Total:</td>
-              <td style="padding: 12px 10px; text-align: right; font-weight: bold; font-size: 16px; color: #1a1a1a;">₹${order.totalAmount.toLocaleString('en-IN')}</td>
+              <td style="padding: 12px 10px; text-align: right; font-weight: bold; font-size: 16px; color: #1a1a1a;">₹${Number(order.totalAmount || 0).toLocaleString('en-IN')}</td>
             </tr>
           </tfoot>
         </table>
 
         <div style="background: #fff; padding: 16px; border: 1px solid #eee; margin-bottom: 20px;">
           <h3 style="margin-top: 0; font-size: 14px; text-transform: uppercase; color: #777;">Delivery Address</h3>
-          <p style="margin: 0; color: #444;">${order.deliveryAddress?.fullAddress || 'N/A'}</p>
-          <p style="margin: 5px 0 0; color: #444;"><strong>Payment Method:</strong> ${order.paymentMethod || 'Cash on Delivery'}</p>
+          <p style="margin: 0; color: #444;">${escHtml(order.deliveryAddress?.fullAddress || 'N/A')}</p>
+          <p style="margin: 5px 0 0; color: #444;"><strong>Payment Method:</strong> ${escHtml(order.paymentMethod || 'Cash on Delivery')} (${escHtml(order.paymentStatus || 'Pending')})${order.razorpayPaymentId ? ` · Ref: ${escHtml(order.razorpayPaymentId)}` : ''}</p>
         </div>
 
         <p style="font-size: 13px; color: #777;">If you have any questions, simply reply to this email.</p>
@@ -113,11 +123,12 @@ async function sendOrderConfirmationEmail(order) {
 
   try {
     const fromAddress = process.env.EMAIL_FROM || `Ajora Collection <${process.env.SMTP_USER}>`;
+    const cleanSubjectId = String(order.orderId || '').replace(/[\r\n]/g, '');
 
     const info = await mailer.sendMail({
       from: fromAddress,
       to: order.customerEmail,
-      subject: `Order Confirmation #${order.orderId} - Ajora Collection`,
+      subject: `Order Confirmation #${cleanSubjectId} - Ajora Collection`,
       html: htmlContent
     });
 
@@ -130,5 +141,6 @@ async function sendOrderConfirmationEmail(order) {
 }
 
 module.exports = {
-  sendOrderConfirmationEmail
+  sendOrderConfirmationEmail,
+  escHtml
 };

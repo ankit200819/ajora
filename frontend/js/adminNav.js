@@ -2,7 +2,6 @@
    ADMIN NAV / LOGIN / TABS / SIDEBAR & JWT AUTH
    ============================================================ */
 (function(){
-  const ADMIN_PASS = 'admin123';
   const API_BASE_URL = window.API_BASE_URL || 'http://localhost:5000/api';
   let currentAdminTab = 'overview';
   let logoPressTimer = null;
@@ -10,19 +9,7 @@
   let longPressFired = false;
 
   function getAdminToken(){
-    let token = localStorage.getItem('ajora_admin_jwt') || '';
-    if(!token && ((window.STORE && window.STORE.adminSession) || (document.getElementById('adminLayout') && document.getElementById('adminLayout').style.display === 'grid'))){
-      const localPayload = {
-        id: 'admin_local_session',
-        email: 'admin@ajoracollection.com',
-        name: (window.STORE && window.STORE.adminSession && window.STORE.adminSession.name) || 'Store Owner',
-        role: 'superadmin',
-        exp: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60)
-      };
-      token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' + btoa(JSON.stringify(localPayload)) + '.local';
-      try { localStorage.setItem('ajora_admin_jwt', token); } catch(e){}
-    }
-    return token;
+    return localStorage.getItem('ajora_admin_jwt') || '';
   }
 
   function getAdminAuthHeaders(isJson = true){
@@ -33,13 +20,24 @@
     return headers;
   }
 
-  let admin2faCode = null;
   let admin2faTimerInterval = null;
-  let pendingAdminData = null;
+
+  function rejectAdminLogin(input, msg){
+    if(input){
+      input.style.borderColor = 'var(--garnet)';
+      input.classList.add('shake');
+      setTimeout(()=>{ input.classList.remove('shake'); }, 450);
+      input.value = '';
+      input.focus();
+    }
+    if(typeof toast === 'function') toast(msg || 'Incorrect admin credentials.');
+  }
 
   async function handleAdminLoginSubmit(e){
     e.preventDefault();
+    const emailInput = document.getElementById('adminEmail');
     const input = document.getElementById('adminPassword');
+    const email = (emailInput && emailInput.value ? emailInput.value.trim() : '') || 'admin@ajoracollection.com';
     const pass = input ? input.value : '';
 
     if(!pass){
@@ -47,94 +45,35 @@
       return;
     }
 
-    pendingAdminData = null;
+    const btn = document.getElementById('adminLoginBtn');
+    if(btn) btn.disabled = true;
 
-    // Try backend JWT authentication
     try {
       const res = await fetch(`${API_BASE_URL}/admin/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'admin@ajoracollection.com', password: pass })
+        body: JSON.stringify({ email, password: pass })
       });
 
-      if(res.ok){
-        const data = await res.json();
-        if(data.token){
-          pendingAdminData = data;
-        }
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok || !data.token){
+        rejectAdminLogin(input, data.message || 'Incorrect admin credentials.');
+        return;
       }
+
+      localStorage.setItem('ajora_admin_jwt', data.token);
+      try { adminLogin((data.admin && data.admin.name) || 'Admin'); } catch(err){}
+      if(input) input.value = '';
+      unlockDashboard();
+      if(typeof toast === 'function') toast('✓ Welcome to Admin Dashboard.');
     } catch(apiErr){
-      console.warn('Backend authentication offline, falling back to local verification:', apiErr);
+      rejectAdminLogin(input, 'Cannot reach authentication server. Please ensure the backend is running.');
+    } finally {
+      if(btn) btn.disabled = false;
     }
-
-    if(pass !== ADMIN_PASS && !pendingAdminData){
-      if(input){
-        input.style.borderColor = 'var(--garnet)';
-        input.classList.add('shake');
-        setTimeout(()=>{ input.classList.remove('shake'); }, 450);
-        input.value = '';
-        input.focus();
-      }
-      if(typeof toast === 'function') toast('Incorrect admin password.');
-      return;
-    }
-
-    // Step 1 Passed -> Initiate Step 2 (2FA)
-    initiateAdmin2fa();
   }
 
-  function initiateAdmin2fa(){
-    admin2faCode = String(Math.floor(100000 + Math.random() * 900000));
-    
-    const step1 = document.getElementById('adminStep1Wrap');
-    const step2 = document.getElementById('admin2faWrap');
-    const codeDisplay = document.getElementById('admin2faCodeDisplay');
-    const errorEl = document.getElementById('adminOtpError');
-
-    if(step1) step1.style.display = 'none';
-    if(step2) step2.style.display = 'block';
-    if(codeDisplay) codeDisplay.textContent = admin2faCode;
-    if(errorEl) errorEl.style.display = 'none';
-
-    // Clear digit inputs
-    document.querySelectorAll('.admin-otp-digit').forEach(inp => { inp.value = ''; });
-    setTimeout(() => {
-      const first = document.querySelector('.admin-otp-digit[data-idx="0"]');
-      if(first) first.focus();
-    }, 150);
-
-    startAdmin2faTimer();
-    if(typeof toast === 'function') toast('🔑 Security Verification Code: ' + admin2faCode);
-  }
-
-  function startAdmin2faTimer(){
-    let seconds = 30;
-    const timerEl = document.getElementById('admin2faTimer');
-    clearInterval(admin2faTimerInterval);
-
-    if(timerEl) timerEl.textContent = `(${seconds}s)`;
-
-    admin2faTimerInterval = setInterval(() => {
-      seconds--;
-      if(timerEl) timerEl.textContent = seconds > 0 ? `(${seconds}s)` : '';
-      if(seconds <= 0){
-        clearInterval(admin2faTimerInterval);
-      }
-    }, 1000);
-  }
-
-  function resendAdmin2fa(){
-    admin2faCode = String(Math.floor(100000 + Math.random() * 900000));
-    const codeDisplay = document.getElementById('admin2faCodeDisplay');
-    if(codeDisplay) codeDisplay.textContent = admin2faCode;
-    
-    document.querySelectorAll('.admin-otp-digit').forEach(inp => { inp.value = ''; });
-    const first = document.querySelector('.admin-otp-digit[data-idx="0"]');
-    if(first) first.focus();
-
-    startAdmin2faTimer();
-    if(typeof toast === 'function') toast('🔑 New Security Code: ' + admin2faCode);
-  }
+  function resendAdmin2fa(){}
 
   function backToAdminStep1(){
     clearInterval(admin2faTimerInterval);
@@ -150,54 +89,7 @@
   }
 
   function verifyAdmin2fa(){
-    const digits = Array.from(document.querySelectorAll('.admin-otp-digit')).map(i => i.value).join('');
-    const errorEl = document.getElementById('adminOtpError');
-
-    if(digits.length < 6){
-      if(errorEl){
-        errorEl.textContent = 'Please enter the complete 6-digit verification code.';
-        errorEl.style.display = 'block';
-      }
-      return;
-    }
-
-    if(digits !== admin2faCode){
-      if(errorEl){
-        errorEl.textContent = 'Invalid verification code. Please try again.';
-        errorEl.style.display = 'block';
-      }
-      document.querySelectorAll('.admin-otp-digit').forEach(inp => {
-        inp.classList.add('shake');
-        setTimeout(() => inp.classList.remove('shake'), 450);
-        inp.value = '';
-      });
-      const first = document.querySelector('.admin-otp-digit[data-idx="0"]');
-      if(first) first.focus();
-      return;
-    }
-
-    // 2FA Verified Successfully
-    clearInterval(admin2faTimerInterval);
-    if(pendingAdminData && pendingAdminData.token){
-      localStorage.setItem('ajora_admin_jwt', pendingAdminData.token);
-      if(pendingAdminData.admin && pendingAdminData.admin.name){
-        try { adminLogin(pendingAdminData.admin.name); } catch(e){}
-      }
-    } else {
-      const localPayload = {
-        id: 'admin_local_session',
-        email: 'admin@ajoracollection.com',
-        name: 'Store Owner',
-        role: 'superadmin',
-        exp: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60)
-      };
-      const localToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' + btoa(JSON.stringify(localPayload)) + '.local';
-      try { localStorage.setItem('ajora_admin_jwt', localToken); } catch(e){}
-      try { adminLogin('Store Owner'); } catch(e){}
-    }
-
-    unlockDashboard();
-    if(typeof toast === 'function') toast('✓ Two-Step Verification Confirmed. Welcome Admin.');
+    backToAdminStep1();
   }
 
   function unlockDashboard(){
@@ -354,9 +246,11 @@
         try {
           const payload = JSON.parse(atob(jwt.split('.')[1]));
           if(payload && payload.exp && payload.exp * 1000 > Date.now()){
-            // Valid token — restore the admin session and navigate to admin page immediately
-            if(typeof navigate === 'function') navigate('admin');
-            unlockDashboard();
+            const h = window.location.hash;
+            if(!h || h === '#' || h.startsWith('#admin')){
+              if(typeof navigate === 'function') navigate('admin');
+              unlockDashboard();
+            }
             return;
           } else {
             // Token expired — clean up

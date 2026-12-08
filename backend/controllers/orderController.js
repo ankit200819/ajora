@@ -1,9 +1,232 @@
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const generateOrderId = require('../utils/generateOrderId');
+const { isAdminAuthenticated } = require('../middleware/auth');
 const { sendWhatsAppOrderNotification } = require('../services/whatsappService');
 const { sendOrderConfirmationEmail } = require('../services/emailService');
+const {
+  getCredentials,
+  isRazorpayConfigured,
+  createRazorpayOrder,
+  fetchRazorpayOrder,
+  verifyRazorpaySignature
+} = require('../services/razorpayService');
 const logger = require('../utils/logger');
+
+const FREE_SHIP_THRESHOLD = 999;
+const FLAT_SHIPPING_FEE = 79;
+const UNSHIPPED_STATUSES = ['Order Placed', 'Confirmed', 'Packed', 'New Order', 'Processing'];
+const VERCEL_NOTIFY_TIMEOUT_MS = 4500;
+
+async function restoreProductStock(items) {
+  for (const item of items || []) {
+    const qty = Number(item.qty);
+    if (!Number.isFinite(qty) || qty <= 0) continue;
+
+    let restored = null;
+    if (item._id) {
+      restored = await Product.findOneAndUpdate(
+        { _id: item._id },
+        { $inc: { stock: qty } },
+        { new: true }
+      );
+    } else {
+      if (item.productId) {
+        restored = await Product.findOneAndUpdate(
+          { $or: [{ productId: item.productId }, { sku: item.productId }] },
+          { $inc: { stock: qty } },
+          { new: true }
+        );
+        if (!restored && String(item.productId).match(/^[0-9a-fA-F]{24}$/)) {
+          restored = await Product.findOneAndUpdate(
+            { _id: item.productId },
+            { $inc: { stock: qty } },
+            { new: true }
+          );
+        }
+      }
+      if (!restored && item.name) {
+        restored = await Product.findOneAndUpdate(
+          { name: item.name },
+          { $inc: { stock: qty } },
+          { new: true }
+        );
+      }
+    }
+
+    if (restored && restored.stock > 0 && restored.status === 'out_of_stock') {
+      await Product.updateOne(
+        { _id: restored._id, stock: { $gt: 0 }, status: 'out_of_stock' },
+        { $set: { status: 'Active' } }
+      );
+      restored.status = 'Active';
+    }
+
+    if (restored) {
+      logger.info(`Stock restored for ${restored.name} (+${qty}) -> Remaining: ${restored.stock}`);
+    }
+  }
+}
+
+async function dispatchOrderNotifications(savedOrder) {
+  try {
+    const [whatsappRes, emailRes] = await Promise.all([
+      sendWhatsAppOrderNotification(savedOrder),
+      savedOrder.customerEmail ? sendOrderConfirmationEmail(savedOrder) : Promise.resolve(null)
+    ]);
+
+    const updateFields = {
+      'notificationStatus.whatsapp.sent': Boolean(whatsappRes && whatsappRes.success),
+      'notificationStatus.whatsapp.sentAt': whatsappRes && whatsappRes.success ? new Date() : null,
+      'notificationStatus.whatsapp.messageId': (whatsappRes && whatsappRes.messageId) || null,
+      'notificationStatus.whatsapp.error': (whatsappRes && whatsappRes.error) || null
+    };
+
+    if (emailRes) {
+      updateFields['notificationStatus.email.sent'] = Boolean(emailRes.success);
+      updateFields['notificationStatus.email.sentAt'] = emailRes.success ? new Date() : null;
+      updateFields['notificationStatus.email.error'] = emailRes.error || null;
+    }
+
+    await Order.findByIdAndUpdate(savedOrder._id, { $set: updateFields });
+  } catch (notifyErr) {
+    logger.error(`Background notification error for order #${savedOrder.orderId}: ${notifyErr.message}`);
+  }
+}
+
+async function resolveOrderItems(products) {
+  const enrichedProducts = [];
+  const productsToUpdate = [];
+
+  for (const item of products) {
+    const qty = Number(item.qty);
+    if (!Number.isFinite(qty) || qty < 1) {
+      const err = new Error(`Invalid quantity for "${item.name || 'item'}".`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    let dbProduct = null;
+    if (item.productId) {
+      dbProduct = await Product.findOne({
+        $or: [{ productId: item.productId }, { sku: item.productId }]
+      });
+      if (!dbProduct && String(item.productId).match(/^[0-9a-fA-F]{24}$/)) {
+        dbProduct = await Product.findById(item.productId);
+      }
+    }
+    if (!dbProduct && item.name) {
+      dbProduct = await Product.findOne({ name: item.name });
+    }
+
+    if (dbProduct) {
+      if (dbProduct.stock < qty) {
+        const err = new Error(
+          `Insufficient stock for "${dbProduct.name}". Only ${dbProduct.stock} item(s) available.`
+        );
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const activePrice =
+        dbProduct.discountPrice > 0 && dbProduct.discountPrice < dbProduct.price
+          ? dbProduct.discountPrice
+          : dbProduct.price;
+
+      productsToUpdate.push({ doc: dbProduct, qty });
+      enrichedProducts.push({
+        productId: dbProduct.productId,
+        sku: dbProduct.sku,
+        name: dbProduct.name,
+        qty,
+        price: activePrice,
+        image: (dbProduct.images && dbProduct.images[0]) || item.image || ''
+      });
+    } else {
+      enrichedProducts.push({
+        productId: item.productId || 'PRD-CUSTOM',
+        name: item.name || 'Jewellery Item',
+        qty,
+        price: Math.max(0, Number(item.price) || 0),
+        image: item.image || ''
+      });
+    }
+  }
+
+  const calculatedSubtotal = enrichedProducts.reduce((acc, item) => acc + item.price * item.qty, 0);
+  const finalShippingFee = calculatedSubtotal >= FREE_SHIP_THRESHOLD ? 0 : FLAT_SHIPPING_FEE;
+  const finalTotalAmount = calculatedSubtotal + finalShippingFee;
+
+  return {
+    enrichedProducts,
+    productsToUpdate,
+    calculatedSubtotal,
+    finalShippingFee,
+    finalTotalAmount
+  };
+}
+
+/**
+ * @desc    Create a Razorpay payment order from server-verified cart items
+ * @route   POST /api/orders/razorpay-order
+ * @access  Public
+ */
+async function createPaymentOrder(req, res, next) {
+  try {
+    const { products } = req.body;
+
+    if (!Array.isArray(products) || products.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'At least one product item is required to initiate payment.'
+      });
+    }
+
+    if (!isRazorpayConfigured()) {
+      return res.status(503).json({
+        success: false,
+        code: 'RAZORPAY_NOT_CONFIGURED',
+        message:
+          'Online payments are not configured yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in backend/.env, or choose Cash on Delivery.'
+      });
+    }
+
+    const { finalTotalAmount } = await resolveOrderItems(products);
+    const amountPaise = Math.round(finalTotalAmount * 100);
+
+    if (amountPaise < 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Order total must be at least ₹1 for online payment.'
+      });
+    }
+
+    const rzpOrder = await createRazorpayOrder({
+      amountPaise,
+      receipt: `ajora_${Date.now()}`
+    });
+
+    const { keyId } = getCredentials();
+    return res.status(200).json({
+      success: true,
+      keyId,
+      razorpayOrderId: rzpOrder.id,
+      amount: rzpOrder.amount,
+      currency: rzpOrder.currency || 'INR'
+    });
+  } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
+    }
+    if (error.response?.data?.error?.description) {
+      return res.status(502).json({
+        success: false,
+        message: `Razorpay error: ${error.response.data.error.description}`
+      });
+    }
+    next(error);
+  }
+}
 
 /**
  * @desc    Create a new customer order & trigger WhatsApp/Email notifications
@@ -18,77 +241,73 @@ async function createOrder(req, res, next) {
       customerEmail,
       deliveryAddress,
       products,
-      subtotal,
-      shippingFee,
-      totalAmount,
       paymentMethod,
+      razorpayOrderId,
+      razorpayPaymentId,
+      razorpaySignature,
       notes
     } = req.body;
 
-    // 1. Verify products & check available stock in MongoDB
-    const enrichedProducts = [];
-    const productsToUpdate = [];
-
-    for (const item of products) {
-      let dbProduct = null;
-      if (item.productId) {
-        dbProduct = await Product.findOne({
-          $or: [
-            { productId: item.productId },
-            { sku: item.productId }
-          ]
-        });
-        if (!dbProduct && item.productId.match(/^[0-9a-fA-F]{24}$/)) {
-          dbProduct = await Product.findById(item.productId);
-        }
+    // 1. Verify products, active prices & available stock in MongoDB
+    let resolved;
+    try {
+      resolved = await resolveOrderItems(products);
+    } catch (itemErr) {
+      if (itemErr.statusCode) {
+        return res.status(itemErr.statusCode).json({ success: false, message: itemErr.message });
       }
-
-      if (!dbProduct && item.name) {
-        dbProduct = await Product.findOne({ name: item.name });
-      }
-
-      if (dbProduct) {
-        // Stock check
-        if (dbProduct.stock < item.qty) {
-          return res.status(400).json({
-            success: false,
-            message: `Insufficient stock for "${dbProduct.name}". Only ${dbProduct.stock} item(s) available.`
-          });
-        }
-
-        // Deduct stock
-        dbProduct.stock -= item.qty;
-        if (dbProduct.stock <= 0) {
-          dbProduct.stock = 0;
-          if (dbProduct.status !== 'Inactive') {
-            dbProduct.status = 'out_of_stock';
-          }
-        }
-        productsToUpdate.push(dbProduct);
-
-        enrichedProducts.push({
-          productId: dbProduct.productId,
-          sku: dbProduct.sku,
-          name: dbProduct.name,
-          qty: item.qty,
-          price: dbProduct.price,
-          image: (dbProduct.images && dbProduct.images[0]) || item.image || ''
-        });
-      } else {
-        enrichedProducts.push({
-          productId: item.productId || 'PRD-CUSTOM',
-          name: item.name,
-          qty: item.qty,
-          price: Number(item.price) || 0,
-          image: item.image || ''
-        });
-      }
+      throw itemErr;
     }
 
-    // 2. Calculate subtotal and total
-    const calculatedSubtotal = enrichedProducts.reduce((acc, item) => acc + (item.price * item.qty), 0);
-    const finalShippingFee = calculatedSubtotal >= 999 ? 0 : 79;
-    const finalTotalAmount = calculatedSubtotal + finalShippingFee;
+    const {
+      enrichedProducts,
+      productsToUpdate,
+      calculatedSubtotal,
+      finalShippingFee,
+      finalTotalAmount
+    } = resolved;
+
+    // 2. Verify Razorpay signature & paid amount for non-COD orders
+    const chosenMethod = (paymentMethod || 'Cash on Delivery').trim();
+    const isOnlinePayment = chosenMethod !== 'Cash on Delivery';
+    let verifiedPaymentStatus = 'Pending';
+
+    if (isOnlinePayment) {
+      if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+        return res.status(400).json({
+          success: false,
+          message: 'Payment verification details are required for online orders.'
+        });
+      }
+
+      if (!verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature })) {
+        return res.status(400).json({
+          success: false,
+          message: 'Payment signature verification failed.'
+        });
+      }
+
+      const duplicatePayment = await Order.findOne({
+        $or: [{ razorpayOrderId }, { razorpayPaymentId }]
+      });
+      if (duplicatePayment) {
+        return res.status(400).json({
+          success: false,
+          message: 'This payment has already been recorded for an order.'
+        });
+      }
+
+      const rzpOrder = await fetchRazorpayOrder(razorpayOrderId);
+      const expectedPaise = Math.round(finalTotalAmount * 100);
+      if (!rzpOrder || rzpOrder.amount !== expectedPaise) {
+        return res.status(400).json({
+          success: false,
+          message: 'Paid amount does not match the calculated order total.'
+        });
+      }
+
+      verifiedPaymentStatus = 'Paid';
+    }
 
     // 3. Normalize delivery address structure
     let normalizedAddress;
@@ -121,7 +340,37 @@ async function createOrder(req, res, next) {
       existing = await Order.findOne({ orderId: uniqueId });
     }
 
-    // 5. Save order to MongoDB
+    // 5. Deduct stock atomically in MongoDB (rolling back earlier items on partial failure)
+    const deductedItems = [];
+    for (const { doc: prod, qty } of productsToUpdate) {
+      const updatedProd = await Product.findOneAndUpdate(
+        { _id: prod._id, stock: { $gte: qty } },
+        { $inc: { stock: -qty } },
+        { new: true }
+      );
+      if (!updatedProd) {
+        await restoreProductStock(deductedItems);
+        return res.status(400).json({
+          success: false,
+          message: `Insufficient stock for "${prod.name}". Please adjust quantity and try again.`
+        });
+      }
+      if (
+        updatedProd.stock <= 0 &&
+        updatedProd.status !== 'Inactive' &&
+        updatedProd.status !== 'out_of_stock'
+      ) {
+        await Product.updateOne(
+          { _id: prod._id, stock: { $lte: 0 }, status: { $ne: 'Inactive' } },
+          { $set: { status: 'out_of_stock' } }
+        );
+        updatedProd.status = 'out_of_stock';
+      }
+      deductedItems.push({ _id: prod._id, productId: prod.productId, name: prod.name, qty });
+      logger.info(`Stock updated for ${prod.name} -> Remaining: ${updatedProd.stock} (${updatedProd.status})`);
+    }
+
+    // 6. Save order to MongoDB (restore stock if order persistence fails)
     const newOrder = new Order({
       orderId: uniqueId,
       customerName: customerName.trim(),
@@ -132,50 +381,39 @@ async function createOrder(req, res, next) {
       subtotal: calculatedSubtotal,
       shippingFee: finalShippingFee,
       totalAmount: finalTotalAmount,
-      paymentMethod: paymentMethod || 'Cash on Delivery',
-      paymentStatus: 'Pending',
-      status: 'New Order',
+      paymentMethod: chosenMethod,
+      paymentStatus: verifiedPaymentStatus,
+      razorpayOrderId: isOnlinePayment ? razorpayOrderId : null,
+      razorpayPaymentId: isOnlinePayment ? razorpayPaymentId : null,
+      status: 'Order Placed',
       notes: notes || ''
     });
 
-    const savedOrder = await newOrder.save();
-
-    // 6. Commit stock deductions to MongoDB
-    for (const prod of productsToUpdate) {
-      await prod.save();
-      logger.info(`Stock updated for ${prod.name} -> Remaining: ${prod.stock} (${prod.status})`);
+    let savedOrder;
+    try {
+      savedOrder = await newOrder.save();
+    } catch (saveErr) {
+      await restoreProductStock(deductedItems);
+      throw saveErr;
     }
 
     logger.success(`New order #${savedOrder.orderId} placed for ${savedOrder.customerName}.`);
 
-    // 5. Trigger WhatsApp & Email notifications asynchronously
-    // Notice: We don't block the customer checkout if WhatsApp API takes time or fails
-    (async () => {
-      try {
-        // WhatsApp Notification
-        const whatsappRes = await sendWhatsAppOrderNotification(savedOrder);
-        const updateFields = {
-          'notificationStatus.whatsapp.sent': whatsappRes.success,
-          'notificationStatus.whatsapp.sentAt': whatsappRes.success ? new Date() : null,
-          'notificationStatus.whatsapp.messageId': whatsappRes.messageId || null,
-          'notificationStatus.whatsapp.error': whatsappRes.error || null
-        };
+    // 7. Trigger WhatsApp & Email notifications (await with timeout on Vercel serverless)
+    const notifyPromise = dispatchOrderNotifications(savedOrder);
+    if (process.env.VERCEL) {
+      let timer;
+      await Promise.race([
+        notifyPromise,
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, VERCEL_NOTIFY_TIMEOUT_MS);
+          if (timer && typeof timer.unref === 'function') timer.unref();
+        })
+      ]);
+      clearTimeout(timer);
+    }
 
-        // Email Notification
-        if (savedOrder.customerEmail) {
-          const emailRes = await sendOrderConfirmationEmail(savedOrder);
-          updateFields['notificationStatus.email.sent'] = emailRes.success;
-          updateFields['notificationStatus.email.sentAt'] = emailRes.success ? new Date() : null;
-          updateFields['notificationStatus.email.error'] = emailRes.error || null;
-        }
-
-        await Order.findByIdAndUpdate(savedOrder._id, { $set: updateFields });
-      } catch (notifyErr) {
-        logger.error(`Background notification error for order #${savedOrder.orderId}: ${notifyErr.message}`);
-      }
-    })();
-
-    // 6. Return response to frontend
+    // 8. Return response to frontend
     return res.status(201).json({
       success: true,
       message: 'Order placed successfully!',
@@ -205,12 +443,13 @@ async function getOrders(req, res, next) {
       query.paymentStatus = paymentStatus;
     }
 
-    if (search) {
+    if (search && String(search).trim()) {
+      const safe = String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       query.$or = [
-        { orderId: { $regex: search, $options: 'i' } },
-        { customerName: { $regex: search, $options: 'i' } },
-        { customerPhone: { $regex: search, $options: 'i' } },
-        { customerEmail: { $regex: search, $options: 'i' } }
+        { orderId: { $regex: safe, $options: 'i' } },
+        { customerName: { $regex: safe, $options: 'i' } },
+        { customerPhone: { $regex: safe, $options: 'i' } },
+        { customerEmail: { $regex: safe, $options: 'i' } }
       ];
     }
 
@@ -236,10 +475,41 @@ async function getOrders(req, res, next) {
   }
 }
 
+function maskOrderForPublic(orderDoc) {
+  const o = orderDoc && orderDoc.toObject ? orderDoc.toObject() : orderDoc;
+  const firstName = String(o.customerName || '').trim().split(/\s+/)[0] || 'Customer';
+  const city = o.deliveryAddress?.city || '';
+  const pincode = o.deliveryAddress?.pincode || '';
+  return {
+    orderId: o.orderId,
+    customerName: firstName,
+    deliveryAddress: {
+      city,
+      pincode,
+      fullAddress: [city, pincode].filter(Boolean).join(' - ')
+    },
+    products: (o.products || []).map(p => ({
+      productId: p.productId,
+      name: p.name,
+      qty: p.qty,
+      price: p.price,
+      image: p.image
+    })),
+    subtotal: o.subtotal,
+    shippingFee: o.shippingFee,
+    totalAmount: o.totalAmount,
+    paymentMethod: o.paymentMethod,
+    paymentStatus: o.paymentStatus,
+    status: o.status,
+    createdAt: o.createdAt,
+    updatedAt: o.updatedAt
+  };
+}
+
 /**
  * @desc    Get single order by orderId (e.g. AJR-12345) or MongoDB ObjectId
  * @route   GET /api/orders/:id
- * @access  Public / Admin
+ * @access  Public (masked PII) / Admin (full)
  */
 async function getOrderById(req, res, next) {
   try {
@@ -259,9 +529,11 @@ async function getOrderById(req, res, next) {
       });
     }
 
+    const isAdmin = await isAdminAuthenticated(req);
+
     return res.status(200).json({
       success: true,
-      order
+      order: isAdmin ? order : maskOrderForPublic(order)
     });
   } catch (error) {
     next(error);
@@ -278,29 +550,43 @@ async function updateOrderStatus(req, res, next) {
     const { id } = req.params;
     const { status, paymentStatus, notes } = req.body;
 
-    const updateData = { status };
-    if (paymentStatus) updateData.paymentStatus = paymentStatus;
-    if (notes !== undefined) updateData.notes = notes;
-
-    let order = await Order.findOneAndUpdate(
-      { orderId: id },
-      { $set: updateData },
-      { new: true, runValidators: true }
-    );
-
-    if (!order && id.match(/^[0-9a-fA-F]{24}$/)) {
-      order = await Order.findByIdAndUpdate(
-        id,
-        { $set: updateData },
-        { new: true, runValidators: true }
-      );
+    let existingOrder = await Order.findOne({ orderId: id });
+    if (!existingOrder && id.match(/^[0-9a-fA-F]{24}$/)) {
+      existingOrder = await Order.findById(id);
     }
 
-    if (!order) {
+    if (!existingOrder) {
       return res.status(404).json({
         success: false,
         message: `Order #${id} not found.`
       });
+    }
+
+    const updateData = { status };
+    if (paymentStatus) updateData.paymentStatus = paymentStatus;
+    if (notes !== undefined) updateData.notes = notes;
+
+    let order = null;
+    const shouldRestoreOnCancel =
+      status === 'Cancelled' && UNSHIPPED_STATUSES.includes(existingOrder.status);
+
+    if (shouldRestoreOnCancel) {
+      order = await Order.findOneAndUpdate(
+        { _id: existingOrder._id, status: { $in: UNSHIPPED_STATUSES } },
+        { $set: updateData },
+        { new: true, runValidators: true }
+      );
+      if (order) {
+        await restoreProductStock(order.products);
+      }
+    }
+
+    if (!order) {
+      order = await Order.findByIdAndUpdate(
+        existingOrder._id,
+        { $set: updateData },
+        { new: true, runValidators: true }
+      );
     }
 
     logger.info(`Order #${order.orderId} status updated to: ${status}`);
@@ -337,6 +623,10 @@ async function deleteOrder(req, res, next) {
       });
     }
 
+    if (UNSHIPPED_STATUSES.includes(order.status)) {
+      await restoreProductStock(order.products);
+    }
+
     logger.info(`Order #${order.orderId} deleted.`);
 
     return res.status(200).json({
@@ -349,9 +639,11 @@ async function deleteOrder(req, res, next) {
 }
 
 module.exports = {
+  createPaymentOrder,
   createOrder,
   getOrders,
   getOrderById,
   updateOrderStatus,
-  deleteOrder
+  deleteOrder,
+  maskOrderForPublic
 };

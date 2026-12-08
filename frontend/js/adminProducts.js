@@ -18,6 +18,14 @@
   function $$(id){ return document.getElementById(id); }
   function money(n){ return '₹' + Math.round(n||0).toLocaleString('en-IN'); }
   function cap(s){ return (s||'').charAt(0).toUpperCase() + (s||'').slice(1); }
+  const escHtml = window.escHtml || function(v){
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  };
 
   function getAuthHeaders(isJson = true){
     if(typeof window.getAdminAuthHeaders === 'function'){
@@ -77,7 +85,8 @@
               desc: p.description || '',
               has3D: Boolean(p.has3D)
             }));
-            try { saveLS('ajora_products', STORE.products); } catch(e){}
+            if(typeof saveStore === 'function') saveStore();
+            if(typeof syncWindowGlobals === 'function') syncWindowGlobals();
           }
           renderAdminProductsTable();
         }
@@ -157,7 +166,7 @@
       <div class="admin-toolbar">
         <div class="admin-search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg>
-          <input placeholder="Search products by name, SKU, ID, material…" value="${state.search}" oninput="window._pSearch(this.value)">
+          <input placeholder="Search products by name, SKU, ID, material…" value="${escHtml(state.search)}" oninput="window._pSearch(this.value)">
         </div>
         <select class="admin-select" onchange="window._pCat(this.value)">
           <option value="all">All Categories</option>
@@ -195,34 +204,35 @@
       const discountTxt = p.discountPrice > 0 ? `<div style="font-size:0.78rem;color:var(--gold-deep);font-weight:600;">MRP: ${money(p.price)} (Sale: ${money(p.discountPrice)})</div>` : '';
       const displayPrice = p.discountPrice > 0 ? p.discountPrice : p.price;
 
+      const encId = encodeURIComponent(p.id);
       return `<tr>
         <td style="width:64px;">
-          <img src="${p.image || 'images/1.png'}" class="thumb" alt="${p.name}" style="width:48px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--line);">
+          <img src="${escHtml(p.image || 'images/1.png')}" class="thumb" alt="${escHtml(p.name)}" style="width:48px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--line);">
         </td>
         <td>
-          <div class="mono strong">${p.id}</div>
-          <div class="mono small" style="color:var(--stone);">${p.sku || 'NO-SKU'}</div>
+          <div class="mono strong">${escHtml(p.id)}</div>
+          <div class="mono small" style="color:var(--stone);">${escHtml(p.sku || 'NO-SKU')}</div>
         </td>
         <td>
-          <div class="pname strong">${p.name}</div>
-          <div class="psub">${cap(p.cat||'')} · ${p.brand || 'Ajora'} · <span style="color:var(--gold-deep);">${(p.sizes||[]).join(', ')}</span></div>
+          <div class="pname strong">${escHtml(p.name)}</div>
+          <div class="psub">${escHtml(cap(p.cat||''))} · ${escHtml(p.brand || 'Ajora')} · <span style="color:var(--gold-deep);">${escHtml((p.sizes||[]).join(', '))}</span></div>
         </td>
         <td>
           <span class="strong">${money(displayPrice)}</span>
           ${discountTxt}
         </td>
         <td>
-          <div class="stock-pill ${sbc}">${sbt}</div>
+          <div class="stock-pill ${sbc}">${escHtml(sbt)}</div>
           <div class="stock-ctrls" style="margin-top:4px;">
-            <button class="s-btn" onclick="window._pAdj('${p.id}', -1, event)" title="Decrease stock">-</button>
-            <span class="s-val mono">${p.stock||0}</span>
-            <button class="s-btn" onclick="window._pAdj('${p.id}', 1, event)" title="Increase stock">+</button>
+            <button class="s-btn" onclick="window._pAdj(decodeURIComponent('${encId}'), -1, event)" title="Decrease stock">-</button>
+            <span class="s-val mono">${Number(p.stock)||0}</span>
+            <button class="s-btn" onclick="window._pAdj(decodeURIComponent('${encId}'), 1, event)" title="Increase stock">+</button>
           </div>
         </td>
-        <td>${p.badge ? `<span class="badge badge--${p.badge.toLowerCase()}">${p.badge}</span>` : '<span class="mono small">—</span>'}</td>
+        <td>${p.badge ? `<span class="badge badge--${escHtml(String(p.badge).toLowerCase())}">${escHtml(p.badge)}</span>` : '<span class="mono small">—</span>'}</td>
         <td class="row-actions">
-          <button class="btn btn--small btn--gold" onclick="showProductModal('${p.id}')">Edit</button>
-          <button class="btn btn--small btn-outline-warn" onclick="window._pDel('${p.id}')">Delete</button>
+          <button class="btn btn--small btn--gold" onclick="showProductModal(decodeURIComponent('${encId}'))">Edit</button>
+          <button class="btn btn--small btn-outline-warn" onclick="window._pDel(decodeURIComponent('${encId}'))">Delete</button>
         </td>
       </tr>`;
     }).join('');
@@ -262,6 +272,8 @@
     if(newStock === 0 && p.status !== 'Inactive') p.status = 'out_of_stock';
     else if(newStock > 0 && p.status === 'out_of_stock') p.status = 'Active';
 
+    if(typeof saveStore === 'function') saveStore();
+    if(typeof syncWindowGlobals === 'function') syncWindowGlobals();
     renderAdminProductsTable();
 
     try {
@@ -279,7 +291,8 @@
 
     if(window.STORE && STORE.products){
       STORE.products = STORE.products.filter(x => x.id !== id);
-      try { saveLS('ajora_products', STORE.products); } catch(e){}
+      if(typeof saveStore === 'function') saveStore();
+      if(typeof syncWindowGlobals === 'function') syncWindowGlobals();
     }
     renderAdminProductsTable();
 
@@ -314,6 +327,10 @@
         } catch(e){}
       }
     }
+    if(count > 0){
+      if(typeof saveStore === 'function') saveStore();
+      if(typeof syncWindowGlobals === 'function') syncWindowGlobals();
+    }
     renderAdminProductsTable();
     if(count > 0) toast && toast(`Restocked ${count} low-stock products to 25.`);
     else toast && toast('No products below low-stock threshold.');
@@ -341,33 +358,34 @@
 
     state.modalImages = p.images && p.images.length > 0 ? [...p.images] : [(p.image || 'images/1.png')];
 
+    const encProdId = encodeURIComponent(productId || '');
     const html = `
       <div class="admin-modal-head">
         <div>
           <span class="eyebrow" style="color:var(--gold-deep);">${editing ? 'EDIT PRODUCT' : 'NEW PRODUCT'}</span>
-          <h3 style="margin:0.2rem 0;">${editing ? `Edit: ${p.name}` : 'Add New Product to Catalog'}</h3>
+          <h3 style="margin:0.2rem 0;">${editing ? `Edit: ${escHtml(p.name)}` : 'Add New Product to Catalog'}</h3>
         </div>
-        ${editing ? `<span class="mono small" style="background:var(--ivory-2);padding:4px 8px;border-radius:4px;border:1px solid var(--line);">${p.id}</span>` : ''}
+        ${editing ? `<span class="mono small" style="background:var(--ivory-2);padding:4px 8px;border-radius:4px;border:1px solid var(--line);">${escHtml(p.id)}</span>` : ''}
       </div>
 
-      <form class="admin-form" onsubmit="window._pSubmit(event,'${productId||''}')">
+      <form class="admin-form" onsubmit="window._pSubmit(event,decodeURIComponent('${encProdId}'))">
         <div class="admin-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
           
           <div class="form-field af-wide" style="grid-column: 1 / -1;">
             <label>Product Name *</label>
-            <input id="pfName" type="text" required placeholder="e.g. Royal Kundan Choker Necklace Set" value="${p.name||''}">
+            <input id="pfName" type="text" required placeholder="e.g. Royal Kundan Choker Necklace Set" value="${escHtml(p.name||'')}">
           </div>
 
           <div class="form-field">
             <label>Category *</label>
             <select id="pfCat" required>
-              ${cats.map(c => `<option value="${c.id}" ${p.cat===c.id?'selected':''}>${cap(c.name)}</option>`).join('')}
+              ${cats.map(c => `<option value="${escHtml(c.id)}" ${p.cat===c.id?'selected':''}>${escHtml(cap(c.name))}</option>`).join('')}
             </select>
           </div>
 
           <div class="form-field">
             <label>SKU (Stock Keeping Unit)</label>
-            <input id="pfSku" type="text" placeholder="e.g. AJR-NCK-101 (Auto-generated if blank)" value="${p.sku||''}">
+            <input id="pfSku" type="text" placeholder="e.g. AJR-NCK-101 (Auto-generated if blank)" value="${escHtml(p.sku||'')}">
           </div>
 
           <div class="form-field">
@@ -394,7 +412,7 @@
 
           <div class="form-field">
             <label>Brand</label>
-            <input id="pfBrand" type="text" placeholder="Ajora Collection" value="${p.brand||'Ajora Collection'}">
+            <input id="pfBrand" type="text" placeholder="Ajora Collection" value="${escHtml(p.brand||'Ajora Collection')}">
           </div>
 
           <div class="form-field">
@@ -406,17 +424,17 @@
 
           <div class="form-field">
             <label>Sizes (Comma-separated)</label>
-            <input id="pfSizes" type="text" placeholder="Free Size, 2.4, 2.6, 2.8, S, M, L" value="${(p.sizes||['Free Size']).join(', ')}">
+            <input id="pfSizes" type="text" placeholder="Free Size, 2.4, 2.6, 2.8, S, M, L" value="${escHtml((p.sizes||['Free Size']).join(', '))}">
           </div>
 
           <div class="form-field">
             <label>Colors / Polish (Comma-separated)</label>
-            <input id="pfColors" type="text" placeholder="Gold, Rose Gold, Silver, Antique Gold" value="${(p.colors||['Gold']).join(', ')}">
+            <input id="pfColors" type="text" placeholder="Gold, Rose Gold, Silver, Antique Gold" value="${escHtml((p.colors||['Gold']).join(', '))}">
           </div>
 
           <div class="form-field af-wide" style="grid-column: 1 / -1;">
             <label>Description</label>
-            <textarea id="pfDesc" rows="3" placeholder="Handcrafted with 22k gold polish and radiant stones...">${p.desc||''}</textarea>
+            <textarea id="pfDesc" rows="3" placeholder="Handcrafted with 22k gold polish and radiant stones...">${escHtml(p.desc||'')}</textarea>
           </div>
 
           <!-- Product Images Section -->
@@ -457,7 +475,7 @@
     }
     return state.modalImages.map((src, idx) => `
       <div style="position:relative; width:64px; height:64px; border:1px solid var(--line); border-radius:4px; overflow:hidden; background:#fff;">
-        <img src="${src}" style="width:100%; height:100%; object-fit:cover;">
+        <img src="${escHtml(src)}" style="width:100%; height:100%; object-fit:cover;">
         <button type="button" onclick="window._pRemoveImg(${idx})" style="position:absolute; top:2px; right:2px; background:rgba(0,0,0,0.7); color:#fff; border:none; border-radius:50%; width:18px; height:18px; font-size:12px; cursor:pointer; line-height:1; display:flex; align-items:center; justify-content:center;">&times;</button>
         ${idx === 0 ? '<span style="position:absolute; bottom:0; left:0; right:0; background:var(--gold-deep); color:#fff; font-size:9px; text-align:center;">Main</span>' : ''}
       </div>
@@ -651,7 +669,7 @@
       if(res.ok){
         toast && toast(productId ? 'Product updated in MongoDB!' : 'Product created in MongoDB!');
         closeAdminModal();
-        syncProductsFromBackend();
+        await syncProductsFromBackend();
       } else {
         saveLocally();
         toast && toast(productId ? 'Product updated locally.' : 'Product created locally.');

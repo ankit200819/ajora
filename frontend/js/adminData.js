@@ -307,7 +307,12 @@
     if(typeof window !== 'undefined'){
       if(window.PRODUCTS && Array.isArray(STORE.products)){
         window.PRODUCTS.length = 0;
-        STORE.products.forEach(p => window.PRODUCTS.push(p));
+        STORE.products
+          .filter(p => p && p.status !== 'Inactive')
+          .forEach(p => window.PRODUCTS.push(p));
+        if(typeof window.renderFeatured === 'function') window.renderFeatured();
+        if(typeof window.renderShop === 'function') window.renderShop();
+        if(typeof window.updateCartUI === 'function') window.updateCartUI();
       }
       if(window.ORDERS && STORE.orders){
         Object.keys(window.ORDERS).forEach(k => delete window.ORDERS[k]);
@@ -348,30 +353,11 @@
   }
 
   function isAdminLoggedIn(){
-    const jwt = localStorage.getItem('ajora_admin_jwt');
-    if (jwt) {
-      return setAdminSessionFromToken();
-    }
-    if (STORE.adminSession && STORE.adminSession.loggedInAt) {
-      return true;
-    }
-    return false;
+    return setAdminSessionFromToken();
   }
   function adminLogin(name){
     STORE.adminSession = { loggedInAt: Date.now(), name: name || 'Admin' };
     pushLog({action:'Admin Logged In', target: STORE.adminSession.name, summary: 'Session started'});
-    if(!localStorage.getItem('ajora_admin_jwt')){
-      const localPayload = {
-        id: 'admin_local_session',
-        email: 'admin@ajoracollection.com',
-        name: name || 'Admin',
-        role: 'superadmin',
-        exp: Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60)
-      };
-      try {
-        localStorage.setItem('ajora_admin_jwt', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' + btoa(JSON.stringify(localPayload)) + '.local');
-      } catch(e){}
-    }
     saveStore();
     return true;
   }

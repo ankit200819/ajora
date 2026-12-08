@@ -57,12 +57,12 @@ ${productList}
 *Subtotal:* ₹${(order.subtotal || order.totalAmount).toLocaleString('en-IN')}
 *Shipping:* ${order.shippingFee === 0 || !order.shippingFee ? 'Free' : `₹${order.shippingFee}`}
 *Total Amount:* ₹${order.totalAmount.toLocaleString('en-IN')}
-*Payment Method:* ${order.paymentMethod || 'Cash on Delivery'}
+*Payment Method:* ${order.paymentMethod || 'Cash on Delivery'} (${order.paymentStatus || 'Pending'})${order.razorpayPaymentId ? `\n*Razorpay ID:* ${order.razorpayPaymentId}` : ''}
 
 📍 *Delivery Address:*
 ${addr}
 
-📦 *Order Status:* ${order.status || 'New Order'}
+📦 *Order Status:* ${order.status || 'Order Placed'}
 
 👉 _Please process this order promptly._`;
 }

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const {
+  createPaymentOrder,
   createOrder,
   getOrders,
   getOrderById,
@@ -13,6 +14,9 @@ const {
 } = require('../middleware/validateOrder');
 const { orderLimiter } = require('../middleware/rateLimiter');
 const { verifyAdminToken } = require('../middleware/auth');
+
+// POST /api/orders/razorpay-order - Create Razorpay order before Checkout modal opens
+router.post('/razorpay-order', orderLimiter, createPaymentOrder);
 
 // POST /api/orders - Create a new order (with rate limiting & payload validation)
 router.post('/', orderLimiter, validateOrderPayload, createOrder);

@@ -11,8 +11,15 @@ async function seedDefaultAdminIfNeeded() {
   try {
     const adminCount = await Admin.countDocuments();
     if (adminCount === 0) {
-      const defaultEmail = process.env.ADMIN_DEFAULT_EMAIL || 'admin@ajoracollection.com';
-      const defaultPass = process.env.ADMIN_DEFAULT_PASSWORD || 'admin123';
+      const defaultEmail = (process.env.ADMIN_DEFAULT_EMAIL || 'admin@ajoracollection.com').trim().toLowerCase();
+      const defaultPass =
+        process.env.ADMIN_DEFAULT_PASSWORD ||
+        (process.env.NODE_ENV === 'production' ? null : 'admin123');
+
+      if (!defaultPass) {
+        logger.warn('Skipping default admin seed: ADMIN_DEFAULT_PASSWORD is required in production.');
+        return;
+      }
 
       const initialAdmin = new Admin({
         email: defaultEmail,
@@ -45,50 +52,34 @@ async function adminLogin(req, res, next) {
       });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanEmail = String(email).trim().toLowerCase();
     const isDbConnected = mongoose.connection.readyState === 1;
 
     let admin = null;
     if (isDbConnected) {
       try {
-        admin = await Admin.findOne({
-          $or: [
-            { email: cleanEmail },
-            { email: 'admin@ajoracollection.com' }
-          ]
-        });
+        admin = await Admin.findOne({ email: cleanEmail });
+        if (!admin && (await Admin.countDocuments()) === 0) {
+          await seedDefaultAdminIfNeeded();
+          admin = await Admin.findOne({ email: cleanEmail });
+        }
       } catch (dbErr) {
         logger.warn(`Admin lookup error: ${dbErr.message}`);
       }
-    }
-
-    // If DB is offline or admin record not yet in DB, allow default admin credentials
-    if (!admin && (cleanEmail === 'admin' || cleanEmail === 'admin@ajoracollection.com' || cleanEmail === 'admin@ajora.com')) {
+    } else if (process.env.NODE_ENV !== 'production') {
+      // Dev-only fallback when MongoDB is offline locally
+      const defaultEmail = (process.env.ADMIN_DEFAULT_EMAIL || 'admin@ajoracollection.com').trim().toLowerCase();
       const expectedPass = process.env.ADMIN_DEFAULT_PASSWORD || 'admin123';
-      if (password === 'admin123' || password === expectedPass) {
+      if (cleanEmail === defaultEmail && password === expectedPass) {
         const fallbackAdmin = {
           _id: '66e312903810293810293810',
-          email: 'admin@ajoracollection.com',
+          email: defaultEmail,
           name: 'Store Owner',
           role: 'superadmin',
           lastLogin: new Date()
         };
-
-        if (isDbConnected) {
-          try {
-            const newAdmin = new Admin({
-              email: 'admin@ajoracollection.com',
-              password: password,
-              name: 'Store Owner',
-              role: 'superadmin'
-            });
-            await newAdmin.save();
-          } catch (seedErr) {}
-        }
-
         const token = generateAdminToken(fallbackAdmin);
-        logger.success(`Admin logged in: ${fallbackAdmin.email}`);
-
+        logger.success(`Admin logged in (dev offline): ${fallbackAdmin.email}`);
         return res.status(200).json({
           success: true,
           message: 'Admin authentication successful.',
@@ -105,9 +96,9 @@ async function adminLogin(req, res, next) {
       });
     }
 
-    // Verify password
+    // Verify only against hashed DB password
     const isMatch = await admin.matchPassword(password);
-    if (!isMatch && password !== 'admin123') {
+    if (!isMatch) {
       return res.status(401).json({
         success: false,
         message: 'Invalid admin credentials.'

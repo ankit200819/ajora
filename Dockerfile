@@ -15,10 +15,7 @@ RUN npm install --omit=dev --no-audit --no-fund
 
 # Copy backend source code & frontend static files
 COPY backend/ ./backend/
-COPY css/ ./css/
-COPY js/ ./js/
-COPY images/ ./images/
-COPY index.html ./
+COPY frontend/ ./frontend/
 
 # Default environment configuration
 ENV NODE_ENV=production

@@ -1,5 +1,5 @@
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+let THREE = null;
+let RoomEnvironment = null;
 
 function goldMaterial(){
   return new THREE.MeshStandardMaterial({ color: 0xC9A467, metalness: 1, roughness: 0.28 });
@@ -129,23 +129,13 @@ function createSceneForCanvas(canvas, type){
 window.__hero3D = { scrollProgress: 0 };
 let hero3DControllers = [];
 let hero3DInited = false;
-
-window.initHero3D = function(){
-  if(hero3DInited) return;
-  hero3DInited = true;
-  document.querySelectorAll('.jewel-canvas').forEach(canvas=>{
-    try{
-      const controller = createSceneForCanvas(canvas, canvas.dataset.type);
-      controller.resize();
-      hero3DControllers.push(controller);
-    } catch(err){
-      if(window.jewel){ canvas.outerHTML = window.jewel(canvas.dataset.type); }
-    }
-  });
-  window.addEventListener('resize', ()=>hero3DControllers.forEach(c=>c.resize()));
-};
+let hero3DLoopRunning = false;
 
 function loop(t){
+  if(!hero3DControllers.length || !document.querySelector('.jewel-canvas')){
+    hero3DLoopRunning = false;
+    return;
+  }
   hero3DControllers.forEach(c=>{
     c.state.autoRot += 0.0022;
     c.mesh.rotation.y = c.state.autoRot + (window.__hero3D.scrollProgress||0) * Math.PI * 3 + c.state.dragRot;
@@ -154,4 +144,46 @@ function loop(t){
   });
   requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);
+
+window.initHero3D = async function(){
+  const canvases = document.querySelectorAll('.jewel-canvas');
+  if(!canvases.length || hero3DInited) return;
+  hero3DInited = true;
+  try {
+    if(!THREE){
+      const [threeMod, envMod] = await Promise.all([
+        import('three'),
+        import('three/addons/environments/RoomEnvironment.js')
+      ]);
+      THREE = threeMod;
+      RoomEnvironment = envMod.RoomEnvironment;
+    }
+  } catch(err){
+    hero3DInited = false;
+    canvases.forEach(canvas=>{
+      if(window.jewel){ canvas.outerHTML = window.jewel(canvas.dataset.type); }
+    });
+    return;
+  }
+
+  canvases.forEach(canvas=>{
+    try{
+      const controller = createSceneForCanvas(canvas, canvas.dataset.type);
+      controller.resize();
+      hero3DControllers.push(controller);
+    } catch(err){
+      if(window.jewel){ canvas.outerHTML = window.jewel(canvas.dataset.type); }
+    }
+  });
+  if(hero3DControllers.length > 0){
+    window.addEventListener('resize', ()=>hero3DControllers.forEach(c=>c.resize()));
+    if(!hero3DLoopRunning){
+      hero3DLoopRunning = true;
+      requestAnimationFrame(loop);
+    }
+  }
+};
+
+if(document.querySelector('.jewel-canvas')){
+  window.initHero3D();
+}

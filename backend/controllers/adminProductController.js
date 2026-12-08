@@ -106,8 +106,8 @@ async function getAdminProducts(req, res, next) {
     const query = {};
 
     // Search by text query
-    if (search && search.trim()) {
-      const q = search.trim();
+    if (search && String(search).trim()) {
+      const q = String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       query.$or = [
         { name: { $regex: q, $options: 'i' } },
         { productId: { $regex: q, $options: 'i' } },
@@ -340,7 +340,7 @@ async function getDashboardStats(req, res, next) {
       Product.countDocuments({ status: 'out_of_stock' }),
       Product.countDocuments({ stock: { $gt: 0, $lt: 5 } }),
       Order.countDocuments(),
-      Order.countDocuments({ status: 'New Order' }),
+      Order.countDocuments({ status: { $in: ['Order Placed', 'New Order'] } }),
       Order.countDocuments({ status: 'Delivered' }),
       Order.aggregate([
         { $match: { status: { $ne: 'Cancelled' } } },

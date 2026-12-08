@@ -22,13 +22,36 @@
   };
   const API_BASE_URL = window.API_BASE_URL || 'http://localhost:5000/api';
 
+  function getAuthHeaders(isJson = true){
+    if(typeof window.getAdminAuthHeaders === 'function'){
+      return window.getAdminAuthHeaders(isJson);
+    }
+    const token = (typeof window.getAdminToken === 'function' ? window.getAdminToken() : localStorage.getItem('ajora_admin_jwt')) || '';
+    const headers = {};
+    if(isJson) headers['Content-Type'] = 'application/json';
+    if(token) headers['Authorization'] = `Bearer ${token}`;
+    return headers;
+  }
+
   async function syncOrdersFromBackend(){
     try {
-      const res = await fetch(`${API_BASE_URL}/orders`);
+      const res = await fetch(`${API_BASE_URL}/orders`, {
+        headers: getAuthHeaders(false)
+      });
       if(res.ok){
         const data = await res.json();
         if(data.orders && Array.isArray(data.orders)){
-          const statusMap = { 'New Order': 0, 'Processing': 1, 'Shipped': 3, 'Delivered': 5, 'Cancelled': -1 };
+          const statusMap = {
+            'Order Placed': 0,
+            'Confirmed': 1,
+            'Packed': 2,
+            'Shipped': 3,
+            'Out for Delivery': 4,
+            'Delivered': 5,
+            'Cancelled': -1,
+            'New Order': 0,
+            'Processing': 1
+          };
           data.orders.forEach(bo => {
             if(bo.orderId && window.STORE && STORE.orders){
               const sNum = statusMap[bo.status] !== undefined ? statusMap[bo.status] : 0;
@@ -37,6 +60,8 @@
                 total: bo.totalAmount,
                 placedOn: bo.createdAt ? new Date(bo.createdAt).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'}) : 'Today',
                 status: sNum,
+                paymentStatus: bo.paymentStatus || 'Pending',
+                razorpayPaymentId: bo.razorpayPaymentId || null,
                 customer: {
                   name: bo.customerName,
                   phone: bo.customerPhone,
@@ -48,6 +73,8 @@
               });
             }
           });
+          if(typeof saveStore === 'function') saveStore();
+          if(typeof syncWindowGlobals === 'function') syncWindowGlobals();
           renderAdminOrdersTable();
         }
       }
@@ -56,11 +83,19 @@
 
   async function syncStatusToBackend(orderId, numericStatus){
     try {
-      const statusRevMap = { 0:'New Order', 1:'Processing', 2:'Processing', 3:'Shipped', 4:'Shipped', 5:'Delivered', '-1':'Cancelled' };
-      const statusText = statusRevMap[numericStatus] || 'Processing';
-      await fetch(`${API_BASE_URL}/orders/${orderId}/status`, {
+      const statusRevMap = {
+        0: 'Order Placed',
+        1: 'Confirmed',
+        2: 'Packed',
+        3: 'Shipped',
+        4: 'Out for Delivery',
+        5: 'Delivered',
+        '-1': 'Cancelled'
+      };
+      const statusText = statusRevMap[numericStatus] || 'Order Placed';
+      await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/status`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({ status: statusText })
       });
     } catch(e){}
@@ -68,6 +103,14 @@
 
   function $$(id){ return document.getElementById(id); }
   function money(n){ return '₹' + Math.round(n||0).toLocaleString('en-IN'); }
+  const escHtml = window.escHtml || function(v){
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  };
   function itemsCount(o){ return (o.items||[]).reduce((s,it)=>s+(it.qty||0),0); }
   function parseD(str){
     if(!str) return new Date(NaN);
@@ -154,7 +197,7 @@
       <div class="admin-toolbar">
         <div class="admin-search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.2" y2="16.2"/></svg>
-          <input placeholder="Search by Order ID or customer name…" value="${state.search}" oninput="window._oSearch(this.value)">
+          <input placeholder="Search by Order ID or customer name…" value="${escHtml(state.search)}" oninput="window._oSearch(this.value)">
         </div>
         <select class="admin-select" onchange="window._oSort(this.value)">
           <option value="date_desc" ${state.sort==='date_desc'?'selected':''}>Newest First</option>
@@ -180,22 +223,26 @@
       const payShort = (cust.payMethod || '—')
         .replace('Cash on Delivery','COD')
         .replace('Credit / Debit Card','Card');
+      const paidTag = o.paymentStatus === 'Paid'
+        ? ' <span style="color:var(--emerald);font-weight:700;">✓ Paid</span>'
+        : '';
       const sc = statusClass(o.status);
       const canAdvance = (o.status >= 0 && o.status < 5);
+      const encId = encodeURIComponent(o.id);
       return `<tr>
-        <td class="mono strong">${o.id}</td>
+        <td class="mono strong">${escHtml(o.id)}</td>
         <td>
-          <div class="ocust">${cust.name || 'Guest'}</div>
-          <div class="osub mono">${cust.phone || '—'}</div>
+          <div class="ocust">${escHtml(cust.name || 'Guest')}</div>
+          <div class="osub mono">${escHtml(cust.phone || '—')}</div>
         </td>
-        <td>${o.placedOn || '—'}</td>
+        <td>${escHtml(o.placedOn || '—')}</td>
         <td>${itemsCount(o)} item${itemsCount(o)===1?'':'s'}</td>
         <td class="strong">${money(o.total)}</td>
-        <td><span class="mini-status mini-status-${sc}">${statusLabel(o.status)}</span></td>
-        <td class="mono small">${payShort}</td>
+        <td><span class="mini-status mini-status-${sc}">${escHtml(statusLabel(o.status))}</span></td>
+        <td class="mono small">${escHtml(payShort)}${paidTag}</td>
         <td class="row-actions">
-          <button class="btn btn--small btn--outline" onclick="showOrderDetail('${o.id}')">View</button>
-          ${canAdvance ? `<button class="btn btn--small btn--gold" onclick="window._oAdvance('${o.id}')">Advance</button>` : ''}
+          <button class="btn btn--small btn--outline" onclick="showOrderDetail(decodeURIComponent('${encId}'))">View</button>
+          ${canAdvance ? `<button class="btn btn--small btn--gold" onclick="window._oAdvance(decodeURIComponent('${encId}'))">Advance</button>` : ''}
         </td>
       </tr>`;
     }).join('');
@@ -254,10 +301,11 @@
     const o = (STORE.orders||{})[id];
     if(!o) return;
     if(o.status >= 0 && o.status < 5){
+      const next = o.status + 1;
       try {
-        setOrderStatus(id, o.status+1, 'Admin');
-        syncStatusToBackend(id, o.status+1);
-        toast && toast(`${id} → ${statusLabel(o.status+1)}`);
+        setOrderStatus(id, next, 'Admin');
+        syncStatusToBackend(id, next);
+        toast && toast(`${id} → ${statusLabel(next)}`);
       } catch(e){}
     }
     renderAdminOrders();
@@ -279,18 +327,19 @@
     const canMarkDelivered = currentS >= 0 && currentS <= 4;
     const itemsHtml = (o.items||[]).map(it => {
       return `<tr>
-        <td>${it.name}</td>
-        <td class="center">${it.qty}</td>
+        <td>${escHtml(it.name)}</td>
+        <td class="center">${Number(it.qty)||0}</td>
         <td class="right mono">${money(it.price)}</td>
         <td class="right strong mono">${money(it.price*it.qty)}</td>
       </tr>`;
     }).join('');
     const stepperHtml = renderStepper(currentS);
+    const encId = encodeURIComponent(orderId);
     const html = `
       <div class="admin-modal-head">
         <div>
-          <h3>Order <span class="mono">${orderId}</span></h3>
-          <p class="admin-modal-sub">${o.placedOn || ''} · <span class="mini-status mini-status-${statusClass(currentS)}">${statusLabel(currentS)}</span></p>
+          <h3>Order <span class="mono">${escHtml(orderId)}</span></h3>
+          <p class="admin-modal-sub">${escHtml(o.placedOn || '')} · <span class="mini-status mini-status-${statusClass(currentS)}">${escHtml(statusLabel(currentS))}</span></p>
         </div>
         <div class="order-totals-head">
           <div class="ot-main">${money(o.total)}</div>
@@ -316,19 +365,19 @@
         <div>
           <h4 class="oh4">Customer & Shipping</h4>
           <div class="ship-block">
-            <div class="ship-row"><label>Name</label><span>${cust.name || '—'}</span></div>
-            <div class="ship-row"><label>Phone</label><span class="mono">${cust.phone || '—'}</span></div>
-            <div class="ship-row"><label>Address</label><span>${cust.address || '—'}</span></div>
-            <div class="ship-row"><label>Pincode</label><span class="mono">${cust.pincode || '—'}</span></div>
-            <div class="ship-row"><label>Payment</label><span>${cust.payMethod || '—'}</span></div>
+            <div class="ship-row"><label>Name</label><span>${escHtml(cust.name || '—')}</span></div>
+            <div class="ship-row"><label>Phone</label><span class="mono">${escHtml(cust.phone || '—')}</span></div>
+            <div class="ship-row"><label>Address</label><span>${escHtml(cust.address || '—')}</span></div>
+            <div class="ship-row"><label>Pincode</label><span class="mono">${escHtml(cust.pincode || '—')}</span></div>
+            <div class="ship-row"><label>Payment</label><span>${escHtml(cust.payMethod || '—')} (${escHtml(o.paymentStatus || 'Pending')})${o.razorpayPaymentId ? ` · <span class="mono small">${escHtml(o.razorpayPaymentId)}</span>` : ''}</span></div>
           </div>
           <h4 class="oh4 mt">Status Actions</h4>
           <div class="order-actions">
-            <button class="btn btn--gold" ${canAdvance?'':'disabled'} onclick="window._detailAdvance('${orderId}')">
-              Advance → ${canAdvance ? statusLabel(currentS+1) : ''}
+            <button class="btn btn--gold" ${canAdvance?'':'disabled'} onclick="window._detailAdvance(decodeURIComponent('${encId}'))">
+              Advance → ${canAdvance ? escHtml(statusLabel(currentS+1)) : ''}
             </button>
-            <button class="btn btn--dark" ${canMarkDelivered?'':'disabled'} onclick="window._detailDeliver('${orderId}')">✓ Mark as Delivered</button>
-            <button class="btn btn-outline-warn" ${canCancel?'':'disabled'} onclick="window._detailCancel('${orderId}')">✕ Cancel Order</button>
+            <button class="btn btn--dark" ${canMarkDelivered?'':'disabled'} onclick="window._detailDeliver(decodeURIComponent('${encId}'))">✓ Mark as Delivered</button>
+            <button class="btn btn-outline-warn" ${canCancel?'':'disabled'} onclick="window._detailCancel(decodeURIComponent('${encId}'))">✕ Cancel Order</button>
           </div>
           <p class="ohint">
             ${currentS === -1 ? 'This order was cancelled — no further actions allowed.' :
@@ -414,5 +463,5 @@
   }
   window.exportCsvOrders = exportCsvOrders;
 
-  Object.assign(window, { renderAdminOrders, showOrderDetail });
+  Object.assign(window, { renderAdminOrders, showOrderDetail, syncOrderStatusToBackend: syncStatusToBackend });
 })();
