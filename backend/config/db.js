@@ -12,7 +12,8 @@ const connectDB = async () => {
     const conn = await mongoose.connect(uri, {
       serverSelectionTimeoutMS: 5000,
       maxPoolSize: Number(process.env.MONGO_MAX_POOL_SIZE) || 10,
-      autoIndex: process.env.NODE_ENV !== 'production'
+      // Unique and TTL indexes are required for correctness, including in production
+      autoIndex: true
     });
 
     logger.success(`MongoDB Connected: ${conn.connection.host}/${conn.connection.name}`);

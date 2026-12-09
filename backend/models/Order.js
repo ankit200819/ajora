@@ -164,4 +164,10 @@ const OrderSchema = new mongoose.Schema(
 // Helpful index for sorting latest orders
 OrderSchema.index({ createdAt: -1 });
 
+// One order per Razorpay payment (COD orders store null and are not indexed)
+OrderSchema.index(
+  { razorpayOrderId: 1 },
+  { unique: true, partialFilterExpression: { razorpayOrderId: { $type: 'string' } } }
+);
+
 module.exports = mongoose.model('Order', OrderSchema);

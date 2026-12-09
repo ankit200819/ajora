@@ -27,6 +27,17 @@ const FREE_SHIP_THRESHOLD = 999;
 const FLAT_SHIPPING_FEE = 79;
 const UNSHIPPED_STATUSES = ['Order Placed', 'Confirmed', 'Packed', 'New Order', 'Processing'];
 const VERCEL_NOTIFY_TIMEOUT_MS = 4500;
+const COD_MAX_TOTAL = 5000; // FAQ: COD only on orders under ₹5,000
+const COD_MAX_QTY_PER_PRODUCT = 5;
+const CONCURRENT_SAVE_WAIT_MS = 2000;
+
+function alreadyRecorded(res, order) {
+  return res.status(200).json({
+    success: true,
+    message: 'Order already recorded for this payment.',
+    order
+  });
+}
 
 async function restoreProductStock(items) {
   for (const item of items || []) {
@@ -279,30 +290,12 @@ async function createOrder(req, res, next) {
       notes
     } = req.body;
 
-    // 1. Verify products, active prices & available stock in MongoDB
-    let resolved;
-    try {
-      resolved = await resolveOrderItems(products);
-    } catch (itemErr) {
-      if (itemErr.statusCode) {
-        return res.status(itemErr.statusCode).json({ success: false, message: itemErr.message });
-      }
-      throw itemErr;
-    }
-
-    const {
-      enrichedProducts,
-      productsToUpdate,
-      calculatedSubtotal,
-      finalShippingFee,
-      finalTotalAmount
-    } = resolved;
-
-    // 2. Verify Razorpay signature & paid amount for non-COD orders
     const chosenMethod = (paymentMethod || 'Cash on Delivery').trim();
     const isOnlinePayment = chosenMethod !== 'Cash on Delivery';
     let verifiedPaymentStatus = 'Pending';
 
+    // 1. Verify the Razorpay signature and look for an existing order BEFORE checking stock:
+    //    the webhook may already have saved this payment and taken the last item
     if (isOnlinePayment) {
       if (
         typeof razorpayOrderId !== 'string' ||
@@ -332,18 +325,44 @@ async function createOrder(req, res, next) {
       if (duplicatePayment) {
         // Idempotent: the webhook may have already recorded this exact payment
         if (duplicatePayment.razorpayOrderId === razorpayOrderId) {
-          return res.status(200).json({
-            success: true,
-            message: 'Order already recorded for this payment.',
-            order: duplicatePayment
-          });
+          return alreadyRecorded(res, duplicatePayment);
         }
         return res.status(400).json({
           success: false,
           message: 'This payment has already been recorded for an order.'
         });
       }
+    }
 
+    // A concurrent request for the same payment may hold the stock but not have saved yet
+    const savedByConcurrentRequest = async () => {
+      if (!isOnlinePayment) return null;
+      await new Promise((resolve) => setTimeout(resolve, CONCURRENT_SAVE_WAIT_MS));
+      return Order.findOne({ razorpayOrderId });
+    };
+
+    // 2. Verify products, active prices & available stock in MongoDB
+    let resolved;
+    try {
+      resolved = await resolveOrderItems(products);
+    } catch (itemErr) {
+      if (itemErr.statusCode) {
+        const existing = await savedByConcurrentRequest();
+        if (existing) return alreadyRecorded(res, existing);
+        return res.status(itemErr.statusCode).json({ success: false, message: itemErr.message });
+      }
+      throw itemErr;
+    }
+
+    const {
+      enrichedProducts,
+      productsToUpdate,
+      calculatedSubtotal,
+      finalShippingFee,
+      finalTotalAmount
+    } = resolved;
+
+    if (isOnlinePayment) {
       const rzpOrder = await fetchRazorpayOrder(razorpayOrderId);
       const expectedPaise = Math.round(finalTotalAmount * 100);
       if (!rzpOrder || rzpOrder.amount !== expectedPaise) {
@@ -354,6 +373,25 @@ async function createOrder(req, res, next) {
       }
 
       verifiedPaymentStatus = 'Paid';
+    } else {
+      // Limit how much stock one unverified COD order can hold
+      if (finalTotalAmount >= COD_MAX_TOTAL) {
+        return res.status(400).json({
+          success: false,
+          message: `Cash on Delivery is available on orders under ₹${COD_MAX_TOTAL.toLocaleString('en-IN')}. Please pay online.`
+        });
+      }
+      const qtyByProduct = new Map();
+      for (const { doc, qty } of productsToUpdate) {
+        const total = (qtyByProduct.get(String(doc._id)) || 0) + qty;
+        qtyByProduct.set(String(doc._id), total);
+        if (total > COD_MAX_QTY_PER_PRODUCT) {
+          return res.status(400).json({
+            success: false,
+            message: `Cash on Delivery allows up to ${COD_MAX_QTY_PER_PRODUCT} of each item. Please pay online for more.`
+          });
+        }
+      }
     }
 
     // 3. Normalize delivery address structure
@@ -399,6 +437,8 @@ async function createOrder(req, res, next) {
       );
       if (!updatedProd) {
         await restoreProductStock(deductedItems);
+        const existing = await savedByConcurrentRequest();
+        if (existing) return alreadyRecorded(res, existing);
         return res.status(400).json({
           success: false,
           message: `Insufficient stock for "${prod.name}". Please adjust quantity and try again.`
@@ -443,6 +483,10 @@ async function createOrder(req, res, next) {
       savedOrder = await newOrder.save();
     } catch (saveErr) {
       await restoreProductStock(deductedItems);
+      if (saveErr.code === 11000 && isOnlinePayment) {
+        const existing = await Order.findOne({ razorpayOrderId });
+        if (existing) return alreadyRecorded(res, existing);
+      }
       throw saveErr;
     }
 

@@ -148,7 +148,7 @@ function httpRequest(port, { method = 'GET', urlPath = '/', headers = {}, body =
 
     const dbSrc = fs.readFileSync(path.join(rootDir, 'backend', 'config', 'db.js'), 'utf8');
     assert.ok(dbSrc.includes('maxPoolSize'), 'db.js must configure maxPoolSize');
-    assert.ok(dbSrc.includes("process.env.NODE_ENV !== 'production'"), 'db.js must disable autoIndex in production');
+    assert.ok(dbSrc.includes('autoIndex: true'), 'db.js must build unique/TTL indexes, including in production');
 
     // =========================================================================
     // VULN-03: NoSQL operator stripping & /razorpay-order input validation
