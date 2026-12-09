@@ -16,7 +16,7 @@ const SENSITIVE_KEYS = [
 /**
  * Recursively masks sensitive fields in objects before logging
  */
-function sanitize(data) {
+function sanitize(data, seen = new WeakSet()) {
   if (!data) return data;
   if (typeof data === 'string') {
     // If data looks like a bearer token, mask it
@@ -25,8 +25,12 @@ function sanitize(data) {
     }
     return data;
   }
+  if (typeof data === 'object') {
+    if (seen.has(data)) return '[Circular]';
+    seen.add(data);
+  }
   if (Array.isArray(data)) {
-    return data.map(item => sanitize(item));
+    return data.map(item => sanitize(item, seen));
   }
   if (typeof data === 'object') {
     const clean = {};
@@ -35,7 +39,7 @@ function sanitize(data) {
       if (SENSITIVE_KEYS.some(k => lower.includes(k))) {
         clean[key] = '***[REDACTED]***';
       } else {
-        clean[key] = sanitize(value);
+        clean[key] = sanitize(value, seen);
       }
     }
     return clean;

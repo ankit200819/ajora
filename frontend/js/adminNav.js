@@ -117,6 +117,13 @@
   }
 
   function handleAdminLogout(){
+    const token = getAdminToken();
+    if(token){
+      fetch(`${API_BASE_URL}/admin/auth/logout`, {
+        method: 'POST',
+        headers: getAdminAuthHeaders(true)
+      }).catch(()=>{});
+    }
     try { adminLogout(); } catch(e){}
     lockDashboard();
     if(typeof navigate === 'function') setTimeout(()=>navigate('home'), 200);

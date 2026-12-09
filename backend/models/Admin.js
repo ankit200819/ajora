@@ -13,17 +13,23 @@ const AdminSchema = new mongoose.Schema(
     password: {
       type: String,
       required: [true, 'Admin password is required'],
-      minlength: [6, 'Password must be at least 6 characters']
+      minlength: [8, 'Password must be at least 8 characters'],
+      select: false
     },
     name: {
       type: String,
       default: 'Admin',
-      trim: true
+      trim: true,
+      maxlength: [100, 'Admin name cannot exceed 100 characters']
     },
     role: {
       type: String,
       enum: ['superadmin', 'admin'],
       default: 'admin'
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0
     },
     lastLogin: {
       type: Date,
@@ -36,13 +42,12 @@ const AdminSchema = new mongoose.Schema(
 );
 
 // Hash password before saving
-AdminSchema.pre('save', async function (next) {
+AdminSchema.pre('save', async function () {
   if (!this.isModified('password')) {
-    return next();
+    return;
   }
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
 });
 
 // Compare password method

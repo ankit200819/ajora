@@ -1,12 +1,39 @@
-name: Build & Push Docker Image
+name: Verify, Audit & Publish Docker Image
 
 on:
   push:
     branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
+  verify:
+    name: Security Audit & Automated Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install Locked Dependencies
+        run: npm ci
+
+      - name: Run Production Dependency Vulnerability Gate
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Run Automated Test Suite
+        run: npm test
+
   docker:
+    name: Build & Push Container Image
+    needs: verify
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code

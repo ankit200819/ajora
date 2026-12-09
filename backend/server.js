@@ -13,6 +13,10 @@ const productRoutes = require('./routes/productRoutes');
 const adminAuthRoutes = require('./routes/adminAuthRoutes');
 const adminProductRoutes = require('./routes/adminProductRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
+const userAuthRoutes = require('./routes/userAuthRoutes');
+const inquiryRoutes = require('./routes/inquiryRoutes');
+const { sanitizeMongoInput } = require('./middleware/sanitizeMongo');
+const { isAdminAuthenticated } = require('./middleware/auth');
 const { seedDefaultAdminIfNeeded } = require('./controllers/adminAuthController');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const { apiLimiter } = require('./middleware/rateLimiter');
@@ -43,43 +47,78 @@ app.use(async (req, res, next) => {
   }
 });
 
-// Security Middleware (contentSecurityPolicy disabled so Razorpay Checkout & SPA handlers load)
+// Security Middleware with a tailored Content-Security-Policy
+// shortcut: 'unsafe-inline' scripts kept because index.html relies on inline onclick handlers; remove after moving to addEventListener
+const isProd = process.env.NODE_ENV === 'production';
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
-    contentSecurityPolicy: false
+    contentSecurityPolicy: {
+      useDefaults: true,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", 'https://checkout.razorpay.com', 'https://unpkg.com'],
+        scriptSrcAttr: ["'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', 'https://*.razorpay.com'],
+        connectSrc: ["'self'", 'https://api.razorpay.com', 'https://lumberjack.razorpay.com', 'https://unpkg.com'],
+        frameSrc: ['https://api.razorpay.com', 'https://checkout.razorpay.com'],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+        upgradeInsecureRequests: isProd ? [] : null
+      }
+    }
   })
 );
 
-// CORS Configuration
+// CORS Configuration (never fall back to '*' in production)
 const allowedOrigins = process.env.CLIENT_URL
-  ? process.env.CLIENT_URL.split(',').map(u => u.trim())
-  : ['*'];
+  ? process.env.CLIENT_URL.split(',').map(u => u.trim()).filter(Boolean)
+  : (isProd ? [] : ['*']);
+
+function corsOriginCheck(origin, callback) {
+  if (!origin || allowedOrigins.includes(origin) || (!isProd && allowedOrigins.includes('*'))) {
+    return callback(null, true);
+  }
+  if (isProd) {
+    return callback(null, false);
+  }
+  return callback(null, true);
+}
 
 app.use(
   cors({
-    origin: function (origin, callback) {
-      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      if (process.env.NODE_ENV === 'production') {
-        return callback(new Error('Not allowed by CORS'));
-      }
-      return callback(null, true);
-    },
+    origin: corsOriginCheck,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true
   })
 );
 
-// Body Parsers with size limits
+// Body Parsers with size limits (raw body kept strictly on Razorpay webhook for HMAC verification)
+app.use(
+  ['/api/orders/razorpay-webhook', '/orders/razorpay-webhook'],
+  express.raw({ type: '*/*', limit: '200kb' }),
+  (req, _res, next) => {
+    if (Buffer.isBuffer(req.body)) {
+      req.rawBody = req.body;
+      try {
+        req.body = JSON.parse(req.body.toString('utf8'));
+      } catch (_) {
+        req.body = {};
+      }
+    }
+    next();
+  }
+);
 app.use(express.json({ limit: '200kb' }));
 app.use(express.urlencoded({ extended: true, limit: '200kb' }));
 
-// Static directory for uploaded product images
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-
+// Strip $-operators / dotted keys from all user input (NoSQL injection guard)
+app.use(sanitizeMongoInput);
 // HTTP Request Logger
 if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
@@ -90,34 +129,36 @@ if (process.env.NODE_ENV === 'development') {
 // Global General Rate Limiter
 app.use('/api', apiLimiter);
 
-// Health Check Endpoint (supports both /api/health and /health)
-const healthHandler = (req, res) => {
-  const dbStatus = mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected';
-  res.status(200).json({
-    success: true,
-    message: 'Ajora Collection Backend API is active and running',
-    timestamp: new Date().toISOString(),
-    uptime: `${Math.floor(process.uptime())}s`,
-    database: dbStatus,
-    razorpayConfigured: isRazorpayConfigured(),
-    whatsappConfigured: Boolean(
-      process.env.META_ACCESS_TOKEN &&
-      !process.env.META_ACCESS_TOKEN.includes('YOUR_META') &&
-      process.env.WHATSAPP_PHONE_NUMBER_ID &&
-      !process.env.WHATSAPP_PHONE_NUMBER_ID.includes('YOUR_PHONE')
-    )
-  });
+// Health Check Endpoint (minimal publicly; integration diagnostics for admins only)
+const healthHandler = async (req, res) => {
+  const body = { success: true, status: 'ok', timestamp: new Date().toISOString() };
+  if (await isAdminAuthenticated(req)) {
+    Object.assign(body, {
+      uptime: `${Math.floor(process.uptime())}s`,
+      database: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected',
+      razorpayConfigured: isRazorpayConfigured(),
+      whatsappConfigured: Boolean(
+        process.env.META_ACCESS_TOKEN &&
+        !process.env.META_ACCESS_TOKEN.includes('YOUR_META') &&
+        process.env.WHATSAPP_PHONE_NUMBER_ID &&
+        !process.env.WHATSAPP_PHONE_NUMBER_ID.includes('YOUR_PHONE')
+      )
+    });
+  }
+  res.status(200).json(body);
 };
 app.get('/api/health', healthHandler);
 app.get('/health', healthHandler);
 
-// API Routes (supports both direct server and Vercel serverless prefixing)
+// API Routes (supports both direct server and Vercel serverless prefixing; apiLimiter enforced on both prefixes)
 ['/api', ''].forEach(prefix => {
-  app.use(`${prefix}/products`, productRoutes);
-  app.use(`${prefix}/orders`, orderRoutes);
-  app.use(`${prefix}/admin/auth`, adminAuthRoutes);
-  app.use(`${prefix}/admin/products`, adminProductRoutes);
-  app.use(`${prefix}/upload`, uploadRoutes);
+  app.use(`${prefix}/products`, apiLimiter, productRoutes);
+  app.use(`${prefix}/orders`, apiLimiter, orderRoutes);
+  app.use(`${prefix}/admin/auth`, apiLimiter, adminAuthRoutes);
+  app.use(`${prefix}/admin/products`, apiLimiter, adminProductRoutes);
+  app.use(`${prefix}/upload`, apiLimiter, uploadRoutes);
+  app.use(`${prefix}/users/auth`, apiLimiter, userAuthRoutes);
+  app.use(`${prefix}/inquiries`, apiLimiter, inquiryRoutes);
 });
 
 // Serve static frontend assets explicitly from /frontend (never expose repo root, /backend, or dotfiles)

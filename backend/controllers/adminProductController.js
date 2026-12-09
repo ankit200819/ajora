@@ -1,7 +1,21 @@
 const Product = require('../models/Product');
 const Order = require('../models/Order');
 const { generateProductId, generateSku } = require('../utils/generateSku');
+const { cloudinary, extractCloudinaryPublicId } = require('../middleware/upload');
 const logger = require('../utils/logger');
+
+function toNumberOrNull(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+async function uniqueValue(generate, field) {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const candidate = generate();
+    if (!(await Product.findOne({ [field]: candidate }))) return candidate;
+  }
+  throw new Error(`Could not allocate a unique ${field}. Please retry.`);
+}
 
 /**
  * @desc    Create a new product in MongoDB
@@ -28,40 +42,36 @@ async function createProduct(req, res, next) {
       has3D
     } = req.body;
 
-    if (!name || !category || price === undefined || stock === undefined) {
+    if (typeof name !== 'string' || !name.trim() || typeof category !== 'string' || !category.trim() || price === undefined || stock === undefined) {
       return res.status(400).json({
         success: false,
         message: 'Name, Category, Price, and Stock are required fields.'
       });
     }
 
-    // Generate unique product ID
-    let uniqueProdId = generateProductId('PRD');
-    let existingProd = await Product.findOne({ productId: uniqueProdId });
-    while (existingProd) {
-      uniqueProdId = generateProductId('PRD');
-      existingProd = await Product.findOne({ productId: uniqueProdId });
+    const numPrice = toNumberOrNull(price);
+    const numStock = toNumberOrNull(stock);
+    const numDiscount = discountPrice ? toNumberOrNull(discountPrice) : 0;
+    if (numPrice === null || numStock === null || numDiscount === null) {
+      return res.status(400).json({ success: false, message: 'Price, discount, and stock must be valid numbers.' });
     }
+
+    // Generate unique product ID
+    const uniqueProdId = await uniqueValue(() => generateProductId('PRD'), 'productId');
 
     // Generate unique SKU if not provided
-    let finalSku = sku ? String(sku).trim().toUpperCase() : generateSku(category);
-    let existingSku = await Product.findOne({ sku: finalSku });
-    while (existingSku && !sku) {
-      finalSku = generateSku(category);
-      existingSku = await Product.findOne({ sku: finalSku });
-    }
+    const finalSku = sku ? String(sku).trim().toUpperCase() : await uniqueValue(() => generateSku(category), 'sku');
 
-    const numStock = Number(stock) || 0;
     const initialStatus = status || (numStock <= 0 ? 'out_of_stock' : 'Active');
 
     const newProduct = new Product({
       productId: uniqueProdId,
       name: name.trim(),
-      description: description ? description.trim() : '',
+      description: typeof description === 'string' ? description.trim() : '',
       category: category.trim().toLowerCase(),
-      brand: brand ? brand.trim() : 'Ajora Collection',
-      price: Number(price),
-      discountPrice: discountPrice ? Number(discountPrice) : 0,
+      brand: typeof brand === 'string' && brand.trim() ? brand.trim() : 'Ajora Collection',
+      price: numPrice,
+      discountPrice: numDiscount,
       stock: numStock,
       images: Array.isArray(images) ? images : (images ? [images] : ['images/1.png']),
       sizes: Array.isArray(sizes) && sizes.length > 0 ? sizes : ['Free Size'],
@@ -117,12 +127,12 @@ async function getAdminProducts(req, res, next) {
     }
 
     // Category filter
-    if (category && category !== 'all') {
+    if (typeof category === 'string' && category && category !== 'all') {
       query.category = category.toLowerCase().trim();
     }
 
     // Status filter
-    if (status && status !== 'all') {
+    if (typeof status === 'string' && status && status !== 'all') {
       query.status = status;
     }
 
@@ -159,8 +169,8 @@ async function getAdminProducts(req, res, next) {
         sortObj = { createdAt: -1 };
     }
 
-    const pageNum = parseInt(page, 10) || 1;
-    const limitNum = parseInt(limit, 10) || 25;
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 25));
     const skip = (pageNum - 1) * limitNum;
 
     const [products, total] = await Promise.all([
@@ -255,7 +265,13 @@ async function updateProduct(req, res, next) {
     allowedFields.forEach((field) => {
       if (updates[field] !== undefined) {
         if (field === 'price' || field === 'discountPrice' || field === 'stock') {
-          product[field] = Number(updates[field]);
+          const n = toNumberOrNull(updates[field]);
+          if (n === null) {
+            const err = new Error(`Field "${field}" must be a valid number.`);
+            err.statusCode = 400;
+            throw err;
+          }
+          product[field] = n;
         } else if (field === 'sku') {
           product[field] = String(updates[field]).trim().toUpperCase();
         } else {
@@ -306,6 +322,14 @@ async function deleteProduct(req, res, next) {
     }
 
     logger.info(`Product deleted: [${product.productId}] ${product.name}`);
+
+    // Best-effort cleanup of this product's Cloudinary images (only ajora-products/* assets)
+    const publicIds = (product.images || []).map(extractCloudinaryPublicId).filter(Boolean);
+    await Promise.all(
+      publicIds.map((pid) =>
+        cloudinary.uploader.destroy(pid).catch((e) => logger.warn(`Cloudinary cleanup failed for ${pid}: ${e.message}`))
+      )
+    );
 
     return res.status(200).json({
       success: true,

@@ -140,7 +140,89 @@ async function sendOrderConfirmationEmail(order) {
   }
 }
 
+/**
+ * Send 6-digit cryptographic OTP verification email to customer
+ */
+async function sendCustomerOtpEmail({ email, name, otp }) {
+  const mailer = getTransporter();
+  if (!mailer) {
+    logger.info('SMTP not configured; customer OTP email skipped.');
+    return { success: false, error: 'Email not configured' };
+  }
+  if (!email || typeof email !== 'string') {
+    return { success: false, error: 'Recipient email required' };
+  }
+
+  const safeName = escHtml(name || 'Valued Guest');
+  const safeOtp = escHtml(String(otp).replace(/[^0-9]/g, '').slice(0, 6));
+  const fromAddress = process.env.EMAIL_FROM || `Ajora Collection <${process.env.SMTP_USER}>`;
+
+  try {
+    const info = await mailer.sendMail({
+      from: fromAddress,
+      to: email.trim(),
+      subject: 'Your Ajora Collection Verification Code',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; color: #222; border: 1px solid #eee;">
+          <div style="background: #1a1a1a; color: #fff; padding: 18px; text-align: center;">
+            <h2 style="margin: 0; letter-spacing: 2px;">AJORA COLLECTION</h2>
+          </div>
+          <div style="padding: 24px; background: #fafafa;">
+            <p>Hi <strong>${safeName}</strong>,</p>
+            <p>Use the verification code below to complete your sign-in. This code expires in <strong>5 minutes</strong>:</p>
+            <div style="font-size: 28px; font-weight: bold; letter-spacing: 8px; text-align: center; padding: 16px; background: #fff; border: 1px solid #d4af37; margin: 20px 0;">
+              ${safeOtp}
+            </div>
+            <p style="font-size: 12px; color: #777;">Never share this code with anyone. Ajora staff will never ask for it.</p>
+          </div>
+        </div>
+      `
+    });
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    logger.error(`Failed to send OTP email: ${error.message}`);
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Send merchant notification when a customer submits Contact Us
+ */
+async function sendContactInquiryEmail({ name, email, subject, message }) {
+  const mailer = getTransporter();
+  const adminEmail = process.env.ADMIN_EMAIL || process.env.SMTP_USER;
+  if (!mailer || !adminEmail) {
+    return { success: false, error: 'Email not configured' };
+  }
+
+  try {
+    const fromAddress = process.env.EMAIL_FROM || `Ajora Collection <${process.env.SMTP_USER}>`;
+    const cleanSubject = String(subject || 'Customer Inquiry').replace(/[\r\n]/g, '').slice(0, 120);
+    const info = await mailer.sendMail({
+      from: fromAddress,
+      to: adminEmail,
+      replyTo: email,
+      subject: `[Contact Inquiry] ${cleanSubject}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 580px; color: #222;">
+          <h3>New Contact Us Submission</h3>
+          <p><strong>Name:</strong> ${escHtml(name)}</p>
+          <p><strong>Email:</strong> ${escHtml(email)}</p>
+          <p><strong>Subject:</strong> ${escHtml(cleanSubject)}</p>
+          <p><strong>Message:</strong><br>${escHtml(message)}</p>
+        </div>
+      `
+    });
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    logger.error(`Failed to send contact inquiry email: ${error.message}`);
+    return { success: false, error: error.message };
+  }
+}
+
 module.exports = {
   sendOrderConfirmationEmail,
+  sendCustomerOtpEmail,
+  sendContactInquiryEmail,
   escHtml
 };

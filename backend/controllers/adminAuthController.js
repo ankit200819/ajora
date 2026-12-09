@@ -1,10 +1,17 @@
+const crypto = require('crypto');
 const mongoose = require('mongoose');
 const Admin = require('../models/Admin');
 const { generateAdminToken } = require('../middleware/auth');
 const logger = require('../utils/logger');
 
+function safeStringEqual(a, b) {
+  const hashA = crypto.createHash('sha256').update(String(a)).digest();
+  const hashB = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
 /**
- * Ensures a default admin account exists
+ * Ensures a default admin account exists when ADMIN_DEFAULT_PASSWORD is explicitly configured
  */
 async function seedDefaultAdminIfNeeded() {
   if (mongoose.connection.readyState !== 1) return;
@@ -12,12 +19,10 @@ async function seedDefaultAdminIfNeeded() {
     const adminCount = await Admin.countDocuments();
     if (adminCount === 0) {
       const defaultEmail = (process.env.ADMIN_DEFAULT_EMAIL || 'admin@ajoracollection.com').trim().toLowerCase();
-      const defaultPass =
-        process.env.ADMIN_DEFAULT_PASSWORD ||
-        (process.env.NODE_ENV === 'production' ? null : 'admin123');
+      const defaultPass = (process.env.ADMIN_DEFAULT_PASSWORD || '').trim();
 
       if (!defaultPass) {
-        logger.warn('Skipping default admin seed: ADMIN_DEFAULT_PASSWORD is required in production.');
+        logger.warn('Skipping default admin seed: ADMIN_DEFAULT_PASSWORD is not set.');
         return;
       }
 
@@ -43,39 +48,40 @@ async function seedDefaultAdminIfNeeded() {
  */
 async function adminLogin(req, res, next) {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       return res.status(400).json({
         success: false,
         message: 'Please provide both email and password.'
       });
     }
 
-    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanEmail = email.trim().toLowerCase();
     const isDbConnected = mongoose.connection.readyState === 1;
 
     let admin = null;
     if (isDbConnected) {
       try {
-        admin = await Admin.findOne({ email: cleanEmail });
+        admin = await Admin.findOne({ email: cleanEmail }).select('+password');
         if (!admin && (await Admin.countDocuments()) === 0) {
           await seedDefaultAdminIfNeeded();
-          admin = await Admin.findOne({ email: cleanEmail });
+          admin = await Admin.findOne({ email: cleanEmail }).select('+password');
         }
       } catch (dbErr) {
         logger.warn(`Admin lookup error: ${dbErr.message}`);
       }
     } else if (process.env.NODE_ENV !== 'production') {
-      // Dev-only fallback when MongoDB is offline locally
+      // Dev-only fallback when MongoDB is offline locally — requires explicit ADMIN_DEFAULT_PASSWORD
       const defaultEmail = (process.env.ADMIN_DEFAULT_EMAIL || 'admin@ajoracollection.com').trim().toLowerCase();
-      const expectedPass = process.env.ADMIN_DEFAULT_PASSWORD || 'admin123';
-      if (cleanEmail === defaultEmail && password === expectedPass) {
+      const expectedPass = (process.env.ADMIN_DEFAULT_PASSWORD || '').trim();
+      if (expectedPass && cleanEmail === defaultEmail && safeStringEqual(password, expectedPass)) {
         const fallbackAdmin = {
           _id: '66e312903810293810293810',
           email: defaultEmail,
           name: 'Store Owner',
           role: 'superadmin',
+          tokenVersion: 0,
           lastLogin: new Date()
         };
         const token = generateAdminToken(fallbackAdmin);
@@ -144,8 +150,28 @@ async function getAdminProfile(req, res, next) {
   }
 }
 
+/**
+ * @desc    Revoke active admin tokens by incrementing tokenVersion
+ * @route   POST /api/admin/auth/logout
+ * @access  Private (Admin)
+ */
+async function adminLogout(req, res, next) {
+  try {
+    if (mongoose.connection.readyState === 1 && req.admin && (req.admin._id || req.admin.id)) {
+      await Admin.findByIdAndUpdate(req.admin._id || req.admin.id, { $inc: { tokenVersion: 1 } });
+    }
+    return res.status(200).json({
+      success: true,
+      message: 'Admin session logged out and token revoked.'
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   adminLogin,
+  adminLogout,
   getAdminProfile,
   seedDefaultAdminIfNeeded
 };

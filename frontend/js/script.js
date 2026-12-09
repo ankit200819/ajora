@@ -562,7 +562,18 @@ async function placeOrder(e){
     const rzpRes = await fetch(`${API_BASE_URL}/orders/razorpay-order`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ products: items })
+      body: JSON.stringify({
+        products: items,
+        customerName: nameVal || (currentUserName || 'Guest Customer'),
+        customerPhone: phoneVal || currentUserMobile || '',
+        customerEmail: emailVal || currentUserEmail || '',
+        deliveryAddress: {
+          fullAddress: addrVal ? `${addrVal}, Pincode: ${pinVal || 'N/A'}` : '',
+          street: addrVal,
+          pincode: pinVal
+        },
+        paymentMethod: payVal
+      })
     });
     const rzpData = await rzpRes.json().catch(() => ({}));
     if (!rzpRes.ok || !rzpData.razorpayOrderId) {
@@ -699,9 +710,54 @@ async function doTrack(){
    ============================================================ */
 let currentUserEmail = '';
 let currentUserMobile = '';
-let otpCode = '';
 let otpTimerInterval = null;
 let pendingAuthAction = ''; // 'login' or 'signup'
+const USER_JWT_KEY = 'ajora_user_jwt';
+
+function getUserStorage(){
+  if (typeof sessionStorage !== 'undefined') return sessionStorage;
+  if (typeof localStorage !== 'undefined') return localStorage;
+  return null;
+}
+function getUserToken(){
+  try { const s = getUserStorage(); return (s && s.getItem(USER_JWT_KEY)) || ''; } catch(_){ return ''; }
+}
+function setUserToken(tok){
+  try { const s = getUserStorage(); if (s) s.setItem(USER_JWT_KEY, tok); } catch(_){}
+}
+function clearUserToken(){
+  try { const s = getUserStorage(); if (s) s.removeItem(USER_JWT_KEY); } catch(_){}
+}
+function getUserAuthHeaders(){
+  const tok = getUserToken();
+  return tok ? { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` } : { 'Content-Type': 'application/json' };
+}
+function applyServerUser(u){
+  if(!u) return;
+  userProfile.firstName = u.firstName || '';
+  userProfile.lastName = u.lastName || '';
+  userProfile.email = u.email || '';
+  userProfile.mobile = u.mobile || '';
+  userProfile.birthDate = u.birthDate || '';
+  userProfile.newsletter = u.newsletter !== undefined ? Boolean(u.newsletter) : true;
+  userProfile.addresses = Array.isArray(u.addresses) ? u.addresses : [];
+  currentUserEmail = userProfile.email;
+  currentUserMobile = userProfile.mobile;
+  currentUserName = `${userProfile.firstName} ${userProfile.lastName}`.trim() || userProfile.email;
+  isLoggedIn = true;
+}
+async function restoreCustomerSession(){
+  const tok = getUserToken();
+  if(!tok) return;
+  try {
+    const res = await fetch(`${API_BASE_URL}/users/auth/me`, {
+      headers: getUserAuthHeaders()
+    });
+    if(!res.ok){ clearUserToken(); return; }
+    const data = await res.json().catch(() => ({}));
+    if(data && data.user) applyServerUser(data.user);
+  } catch(_){}
+}
 let currentAccountTab = 'details';
 let loginMethod = 'email'; // 'email' or 'mobile'
 
@@ -747,11 +803,7 @@ function switchLoginMethod(method){
   document.getElementById('loginMobile').required = method==='mobile';
 }
 
-function generateOtp(){
-  return String(Math.floor(100000 + Math.random() * 900000));
-}
-
-function handleLogin(e){
+async function handleLogin(e){
   e.preventDefault();
   const password = document.getElementById('loginPassword').value;
 
@@ -769,28 +821,47 @@ function handleLogin(e){
     return;
   }
 
+  let payload;
+  let displayTarget;
   if(loginMethod === 'email'){
-    const email = document.getElementById('loginEmail').value;
+    const email = document.getElementById('loginEmail').value.trim();
     if(!email){ toast('Please enter your email.'); return; }
     currentUserEmail = email;
     currentUserMobile = '';
-    pendingAuthAction = 'login';
-    showOtpModal('email', email);
+    payload = { email, password };
+    displayTarget = email;
   } else {
-    const mobile = document.getElementById('loginMobile').value;
+    const mobile = document.getElementById('loginMobile').value.trim();
     if(!mobile){ toast('Please enter your mobile number.'); return; }
     currentUserMobile = mobile;
     currentUserEmail = '';
+    payload = { mobile, password };
+    displayTarget = mobile;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/users/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){
+      toast(data.message || 'Sign in failed. Please check your credentials.');
+      return;
+    }
     pendingAuthAction = 'login';
-    showOtpModal('mobile', mobile);
+    showOtpModal('email', data.maskedTarget || displayTarget);
+  } catch (err) {
+    toast('Cannot reach authentication server. Please try again.');
   }
 }
 
-function handleSignup(e){
+async function handleSignup(e){
   e.preventDefault();
-  const name = document.getElementById('signupName').value;
-  const email = document.getElementById('signupEmail').value;
-  const mobile = document.getElementById('signupMobile').value;
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const mobile = document.getElementById('signupMobile').value.trim();
   const password = document.getElementById('signupPassword').value;
 
   if(password.length < 8){
@@ -798,29 +869,43 @@ function handleSignup(e){
     return;
   }
 
-  const parts = name.trim().split(/\s+/);
-  userProfile.firstName = parts[0] || '';
-  userProfile.lastName = parts.slice(1).join(' ') || '';
-  currentUserName = name;
-  currentUserEmail = email;
-  currentUserMobile = mobile;
-  userProfile.email = email;
-  userProfile.mobile = mobile;
-  pendingAuthAction = 'signup';
-  // Signup always sends to email
-  showOtpModal('email', email);
+  try {
+    const res = await fetch(`${API_BASE_URL}/users/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, mobile, password })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){
+      toast(data.message || 'Could not create account. Please check your details.');
+      return;
+    }
+    const parts = name.split(/\s+/);
+    userProfile.firstName = parts[0] || '';
+    userProfile.lastName = parts.slice(1).join(' ') || '';
+    currentUserName = name;
+    currentUserEmail = email;
+    currentUserMobile = mobile;
+    userProfile.email = email;
+    userProfile.mobile = mobile;
+    pendingAuthAction = 'signup';
+    showOtpModal('email', data.maskedTarget || email);
+  } catch (err) {
+    toast('Cannot reach authentication server. Please try again.');
+  }
 }
 
 function showOtpModal(method, contact){
-  otpCode = generateOtp();
-  console.log('OTP Code (demo):', otpCode); // For demo purposes
   const overlay = document.getElementById('otpOverlay');
 
-  if(method === 'email'){
-    const masked = contact.replace(/(.{2})(.*)(@.*)/, '$1***$3');
+  if(contact && contact.includes('***')){
+    document.getElementById('otpSubtext').textContent = `We've sent a 6-digit code to ${contact}.`;
+  } else if(method === 'email'){
+    const masked = String(contact || '').replace(/(.{2})(.*)(@.*)/, '$1***$3');
     document.getElementById('otpSubtext').textContent = `We've sent a 6-digit code to ${masked}.`;
   } else {
-    const masked = contact.length > 6 ? contact.slice(0, 4) + '****' + contact.slice(-2) : contact;
+    const c = String(contact || '');
+    const masked = c.length > 6 ? c.slice(0, 4) + '****' + c.slice(-2) : c;
     document.getElementById('otpSubtext').textContent = `We've sent a 6-digit code to ${masked}.`;
   }
 
@@ -829,7 +914,10 @@ function showOtpModal(method, contact){
 
   // Clear inputs
   document.querySelectorAll('.otp-digit').forEach(inp => { inp.value = ''; });
-  setTimeout(() => document.querySelector('.otp-digit[data-idx="0"]').focus(), 200);
+  setTimeout(() => {
+    const first = document.querySelector('.otp-digit[data-idx="0"]');
+    if(first) first.focus();
+  }, 200);
 
   // Start resend timer
   startOtpTimer();
@@ -865,56 +953,64 @@ function startOtpTimer(){
   }, 1000);
 }
 
-function resendOtp(){
-  otpCode = generateOtp();
-  console.log('New OTP Code (demo):', otpCode);
-  toast('New code sent!');
-  startOtpTimer();
-  document.querySelectorAll('.otp-digit').forEach(inp => { inp.value = ''; });
-  const firstDigit = document.querySelector('.otp-digit[data-idx="0"]');
-  if(firstDigit) firstDigit.focus();
+async function resendOtp(){
+  try {
+    const res = await fetch(`${API_BASE_URL}/users/auth/resend-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: currentUserEmail, mobile: currentUserMobile })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){
+      toast(data.message || 'Could not resend code. Please wait and try again.');
+      return;
+    }
+    toast(data.message || 'New code sent!');
+    startOtpTimer();
+    document.querySelectorAll('.otp-digit').forEach(inp => { inp.value = ''; });
+    const firstDigit = document.querySelector('.otp-digit[data-idx="0"]');
+    if(firstDigit) firstDigit.focus();
+  } catch (err) {
+    toast('Cannot reach server to resend verification code.');
+  }
 }
 
-function verifyOtp(){
+async function verifyOtp(){
   const entered = Array.from(document.querySelectorAll('.otp-digit')).map(i => i.value).join('');
   if(entered.length < 6){
     document.getElementById('otpError').textContent = 'Please enter the complete 6-digit code.';
     document.getElementById('otpError').style.display = 'block';
     return;
   }
-  if(entered !== otpCode){
-    document.getElementById('otpError').textContent = 'Invalid code. Please try again.';
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/users/auth/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: currentUserEmail, mobile: currentUserMobile, otp: entered })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok || !data.token){
+      document.getElementById('otpError').textContent = data.message || 'Invalid code. Please try again.';
+      document.getElementById('otpError').style.display = 'block';
+      document.querySelectorAll('.otp-digit').forEach(inp => { inp.value = ''; });
+      const first = document.querySelector('.otp-digit[data-idx="0"]');
+      if(first) first.focus();
+      return;
+    }
+
+    closeOtp();
+    setUserToken(data.token);
+    applyServerUser(data.user);
+    const noticeEl = document.getElementById('authNotice');
+    if(noticeEl) noticeEl.style.display = 'none';
+
+    toast(pendingAuthAction === 'signup' ? 'Account created — welcome to Ajora!' : 'Welcome back!');
+    navigate('account');
+  } catch (err) {
+    document.getElementById('otpError').textContent = 'Network error verifying code. Please try again.';
     document.getElementById('otpError').style.display = 'block';
-    document.querySelectorAll('.otp-digit').forEach(inp => { inp.value = ''; });
-    document.querySelector('.otp-digit[data-idx="0"]').focus();
-    return;
   }
-
-  // OTP correct — complete auth
-  closeOtp();
-  isLoggedIn = true;
-  document.getElementById('authNotice').style.display = 'none';
-
-  if(pendingAuthAction === 'signup'){
-    try {
-      if(typeof registerUser === 'function'){
-        registerUser({
-          firstName: userProfile.firstName,
-          lastName: userProfile.lastName,
-          email: userProfile.email,
-          mobile: userProfile.mobile
-        });
-      }
-    } catch(e){}
-    toast('Account created — welcome to Ajora!');
-  } else {
-    // For login, populate profile from stored data if empty
-    if(!userProfile.email) userProfile.email = currentUserEmail;
-    if(!userProfile.mobile) userProfile.mobile = currentUserMobile;
-    toast('Welcome back!');
-  }
-
-  navigate('account');
 }
 
 // OTP digit input auto-advance
@@ -950,12 +1046,46 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function handleLogout(){
+  const tok = getUserToken();
+  if(tok){
+    fetch(`${API_BASE_URL}/users/auth/logout`, {
+      method: 'POST',
+      headers: getUserAuthHeaders()
+    }).catch(()=>{});
+  }
+  clearUserToken();
   isLoggedIn = false;
   currentUserName = '';
   currentUserEmail = '';
   currentUserMobile = '';
+  userProfile = { firstName: '', lastName: '', email: '', mobile: '', birthDate: '', addresses: [], newsletter: true };
   toast('Signed out.');
   navigate('home');
+}
+
+async function confirmDeleteAccount(){
+  if(!confirm('Are you sure you want to permanently delete your account? This action cannot be undone.')) return;
+  try {
+    const res = await fetch(`${API_BASE_URL}/users/auth/me`, {
+      method: 'DELETE',
+      headers: getUserAuthHeaders()
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){
+      toast(data.message || 'Could not delete account. Please sign in again and retry.');
+      return;
+    }
+    clearUserToken();
+    isLoggedIn = false;
+    currentUserName = '';
+    currentUserEmail = '';
+    currentUserMobile = '';
+    userProfile = { firstName: '', lastName: '', email: '', mobile: '', birthDate: '', addresses: [], newsletter: true };
+    toast(data.message || 'Account permanently deleted.');
+    navigate('home');
+  } catch (err) {
+    toast('Network error while deleting account.');
+  }
 }
 
 /* ============================================================
@@ -1112,37 +1242,67 @@ function renderSettingsTab(){
     <div class="settings-danger">
       <h4>Danger Zone</h4>
       <p>Permanently delete your account and all associated data. This action cannot be undone.</p>
-      <button class="btn btn--outline" style="border-color:var(--garnet);color:var(--garnet);" onclick="if(confirm('Are you sure you want to delete your account?')){ handleLogout(); toast('Account deleted.'); }">Delete Account</button>
+      <button class="btn btn--outline" style="border-color:var(--garnet);color:var(--garnet);" onclick="confirmDeleteAccount()">Delete Account</button>
     </div>
   `;
 }
 
-// Profile save handlers
-function savePersonalInfo(){
-  userProfile.firstName = document.getElementById('profFirstName').value;
-  userProfile.lastName = document.getElementById('profLastName').value;
-  userProfile.birthDate = document.getElementById('profBirthDate').value;
-  userProfile.mobile = document.getElementById('profPhone').value;
+// Profile save handlers (synced with MongoDB when authenticated)
+async function syncCustomerProfile(patch, okMsg){
+  Object.assign(userProfile, patch);
   currentUserName = (userProfile.firstName + ' ' + userProfile.lastName).trim();
-  toast('Personal information saved.');
+  if(!getUserToken()){ toast(okMsg); return; }
+  try {
+    const res = await fetch(`${API_BASE_URL}/users/auth/me`, {
+      method: 'PUT',
+      headers: getUserAuthHeaders(),
+      body: JSON.stringify(patch)
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){ toast(data.message || 'Could not save profile changes.'); return; }
+    if(data.user) applyServerUser(data.user);
+    toast(okMsg);
+  } catch (err) {
+    toast('Network error saving profile.');
+  }
+}
+function savePersonalInfo(){
+  syncCustomerProfile({
+    firstName: document.getElementById('profFirstName').value.trim(),
+    lastName: document.getElementById('profLastName').value.trim(),
+    birthDate: document.getElementById('profBirthDate').value.trim(),
+    mobile: document.getElementById('profPhone').value.trim()
+  }, 'Personal information saved.');
 }
 function saveEmail(){
-  userProfile.email = document.getElementById('profEmail').value;
-  toast('Email address updated.');
+  syncCustomerProfile({ email: document.getElementById('profEmail').value.trim() }, 'Email address updated.');
 }
-function savePassword(){
-  const newPass = document.getElementById('profNewPass').value;
+async function savePassword(){
+  const currentPassword = document.getElementById('profCurrentPass').value;
+  const newPassword = document.getElementById('profNewPass').value;
   const confirmPass = document.getElementById('profConfirmPass').value;
-  if(newPass.length < 8){ toast('Password must be at least 8 characters.'); return; }
-  if(newPass !== confirmPass){ toast('Passwords do not match.'); return; }
-  toast('Password updated successfully.');
-  document.getElementById('profCurrentPass').value = '';
-  document.getElementById('profNewPass').value = '';
-  document.getElementById('profConfirmPass').value = '';
+  if(!currentPassword){ toast('Please enter your current password.'); return; }
+  if(newPassword.length < 8){ toast('Password must be at least 8 characters.'); return; }
+  if(newPassword !== confirmPass){ toast('Passwords do not match.'); return; }
+  try {
+    const res = await fetch(`${API_BASE_URL}/users/auth/password`, {
+      method: 'PUT',
+      headers: getUserAuthHeaders(),
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){ toast(data.message || 'Password update failed.'); return; }
+    if(data.token) setUserToken(data.token);
+    toast('Password updated successfully.');
+    document.getElementById('profCurrentPass').value = '';
+    document.getElementById('profNewPass').value = '';
+    document.getElementById('profConfirmPass').value = '';
+  } catch (err) {
+    toast('Network error updating password.');
+  }
 }
 function saveNewsletter(){
-  userProfile.newsletter = document.getElementById('profNewsletter').checked;
-  toast('Preferences saved.');
+  syncCustomerProfile({ newsletter: document.getElementById('profNewsletter').checked }, 'Preferences saved.');
 }
 
 // Address management
@@ -1161,7 +1321,7 @@ function addNewAddress(){
   const phone = prompt('Phone number:');
   if(!phone) return;
   userProfile.addresses.push({name, line1, line2, city, state, pin, phone});
-  toast('Address added.');
+  syncCustomerProfile({ addresses: userProfile.addresses }, 'Address added.');
   renderAccount();
 }
 function editAddress(idx){
@@ -1175,35 +1335,75 @@ function editAddress(idx){
   addr.state = prompt('State:', addr.state) || addr.state;
   addr.pin = prompt('PIN code:', addr.pin) || addr.pin;
   addr.phone = prompt('Phone:', addr.phone) || addr.phone;
-  toast('Address updated.');
+  syncCustomerProfile({ addresses: userProfile.addresses }, 'Address updated.');
   renderAccount();
 }
 function deleteAddress(idx){
   if(confirm('Delete this address?')){
     userProfile.addresses.splice(idx, 1);
-    toast('Address removed.');
+    syncCustomerProfile({ addresses: userProfile.addresses }, 'Address removed.');
     renderAccount();
   }
 }
 function setDefaultAddress(idx){
   const [addr] = userProfile.addresses.splice(idx, 1);
   userProfile.addresses.unshift(addr);
-  toast('Default address updated.');
+  syncCustomerProfile({ addresses: userProfile.addresses }, 'Default address updated.');
   renderAccount();
 }
 
 /* ============================================================
    FORMS: CONTACT / NEWSLETTER
    ============================================================ */
-function handleContact(e){
+async function handleContact(e){
   e.preventDefault();
-  toast("Message sent — we'll get back within 24 hours.");
-  e.target.reset();
+  const form = e.target;
+  const textInputs = form.querySelectorAll('input');
+  const textarea = form.querySelector('textarea');
+  const payload = {
+    name: textInputs[0] ? textInputs[0].value.trim() : '',
+    email: textInputs[1] ? textInputs[1].value.trim() : '',
+    subject: textInputs[2] ? textInputs[2].value.trim() : '',
+    message: textarea ? textarea.value.trim() : ''
+  };
+  try {
+    const res = await fetch(`${API_BASE_URL}/inquiries/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){
+      toast(data.message || 'Could not send message. Please check your entries.');
+      return;
+    }
+    toast(data.message || "Message sent — we'll get back within 24 hours.");
+    form.reset();
+  } catch (err) {
+    toast('Cannot reach server right now. Please try again shortly.');
+  }
 }
-function handleNewsletter(e){
+async function handleNewsletter(e){
   e.preventDefault();
-  toast('Subscribed! Welcome to the inner circle.');
-  e.target.reset();
+  const form = e.target;
+  const emailInput = form.querySelector('input[type="email"]');
+  const email = emailInput ? emailInput.value.trim() : '';
+  try {
+    const res = await fetch(`${API_BASE_URL}/inquiries/newsletter`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){
+      toast(data.message || 'Please enter a valid email address.');
+      return;
+    }
+    toast(data.message || 'Subscribed! Welcome to the inner circle.');
+    form.reset();
+  } catch (err) {
+    toast('Cannot reach server right now. Please try again shortly.');
+  }
 }
 
 /* ============================================================
@@ -1481,7 +1681,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     return `
     <a href="#shop/${c.id}" class="cat-card2 tilt" onclick="navigate('shop','${c.id}');return false;">
       <div class="cat-card2-img">
-        <img src="${img}" alt="${c.name}" class="cat-card2-img-src" onerror="this.outerHTML='${jewel(c.jewel)}'">
+        <img src="${img}" alt="${c.name}" loading="lazy" decoding="async" class="cat-card2-img-src" onerror="this.outerHTML='${jewel(c.jewel)}'">
       </div>
       <div class="cat-card2-foot">
         <h4>${c.name}</h4>
@@ -1527,6 +1727,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
   bindTilts();
   updateCartUI();
   loadStorefrontProducts();
+  restoreCustomerSession();
 
   const initialRoute = parseRouteHash(window.location.hash);
   if(initialRoute.pageId !== 'home' || initialRoute.param){

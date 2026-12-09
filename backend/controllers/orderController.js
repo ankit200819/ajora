@@ -1,5 +1,6 @@
 const Order = require('../models/Order');
 const Product = require('../models/Product');
+const PendingCheckout = require('../models/PendingCheckout');
 const generateOrderId = require('../utils/generateOrderId');
 const { isAdminAuthenticated } = require('../middleware/auth');
 const { sendWhatsAppOrderNotification } = require('../services/whatsappService');
@@ -9,9 +10,18 @@ const {
   isRazorpayConfigured,
   createRazorpayOrder,
   fetchRazorpayOrder,
-  verifyRazorpaySignature
+  verifyRazorpaySignature,
+  verifyRazorpayWebhookSignature
 } = require('../services/razorpayService');
 const logger = require('../utils/logger');
+const { getOrderPayloadErrors } = require('../middleware/validateOrder');
+
+function snapshotBody(body, enrichedProducts) {
+  return {
+    ...body,
+    products: enrichedProducts.map((p) => ({ productId: p.productId, name: p.name, qty: p.qty, price: p.price }))
+  };
+}
 
 const FREE_SHIP_THRESHOLD = 999;
 const FLAT_SHIPPING_FEE = 79;
@@ -106,51 +116,51 @@ async function resolveOrderItems(products) {
       throw err;
     }
 
+    const productId = typeof item.productId === 'string' ? item.productId.trim() : '';
+    const itemName = typeof item.name === 'string' ? item.name.trim() : '';
+
     let dbProduct = null;
-    if (item.productId) {
+    if (productId) {
       dbProduct = await Product.findOne({
-        $or: [{ productId: item.productId }, { sku: item.productId }]
+        $or: [{ productId }, { sku: productId }]
       });
-      if (!dbProduct && String(item.productId).match(/^[0-9a-fA-F]{24}$/)) {
-        dbProduct = await Product.findById(item.productId);
+      if (!dbProduct && /^[0-9a-fA-F]{24}$/.test(productId)) {
+        dbProduct = await Product.findById(productId);
       }
     }
-    if (!dbProduct && item.name) {
-      dbProduct = await Product.findOne({ name: item.name });
+    if (!dbProduct && itemName) {
+      dbProduct = await Product.findOne({ name: itemName });
     }
 
-    if (dbProduct) {
-      if (dbProduct.stock < qty) {
-        const err = new Error(
-          `Insufficient stock for "${dbProduct.name}". Only ${dbProduct.stock} item(s) available.`
-        );
-        err.statusCode = 400;
-        throw err;
-      }
-
-      const activePrice =
-        dbProduct.discountPrice > 0 && dbProduct.discountPrice < dbProduct.price
-          ? dbProduct.discountPrice
-          : dbProduct.price;
-
-      productsToUpdate.push({ doc: dbProduct, qty });
-      enrichedProducts.push({
-        productId: dbProduct.productId,
-        sku: dbProduct.sku,
-        name: dbProduct.name,
-        qty,
-        price: activePrice,
-        image: (dbProduct.images && dbProduct.images[0]) || item.image || ''
-      });
-    } else {
-      enrichedProducts.push({
-        productId: item.productId || 'PRD-CUSTOM',
-        name: item.name || 'Jewellery Item',
-        qty,
-        price: Math.max(0, Number(item.price) || 0),
-        image: item.image || ''
-      });
+    // Never trust client prices: unknown or unpublished products are rejected
+    if (!dbProduct || dbProduct.status === 'Inactive') {
+      const err = new Error(`Product "${itemName || productId || 'item'}" is currently unavailable.`);
+      err.statusCode = 400;
+      throw err;
     }
+
+    if (dbProduct.stock < qty) {
+      const err = new Error(
+        `Insufficient stock for "${dbProduct.name}". Only ${dbProduct.stock} item(s) available.`
+      );
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const activePrice =
+      dbProduct.discountPrice > 0 && dbProduct.discountPrice < dbProduct.price
+        ? dbProduct.discountPrice
+        : dbProduct.price;
+
+    productsToUpdate.push({ doc: dbProduct, qty });
+    enrichedProducts.push({
+      productId: dbProduct.productId,
+      sku: dbProduct.sku,
+      name: dbProduct.name,
+      qty,
+      price: activePrice,
+      image: (dbProduct.images && dbProduct.images[0]) || ''
+    });
   }
 
   const calculatedSubtotal = enrichedProducts.reduce((acc, item) => acc + item.price * item.qty, 0);
@@ -191,7 +201,7 @@ async function createPaymentOrder(req, res, next) {
       });
     }
 
-    const { finalTotalAmount } = await resolveOrderItems(products);
+    const { enrichedProducts, finalTotalAmount } = await resolveOrderItems(products);
     const amountPaise = Math.round(finalTotalAmount * 100);
 
     if (amountPaise < 100) {
@@ -205,6 +215,27 @@ async function createPaymentOrder(req, res, next) {
       amountPaise,
       receipt: `ajora_${Date.now()}`
     });
+
+    // Snapshot checkout so the Razorpay webhook can finalize the order if the browser tab dies
+    const { customerName, customerPhone, customerEmail, deliveryAddress, paymentMethod, notes } = req.body;
+    if (typeof customerName === 'string' && customerPhone && deliveryAddress && getOrderPayloadErrors(snapshotBody(req.body, enrichedProducts)).length === 0) {
+      try {
+        await PendingCheckout.create({
+          razorpayOrderId: rzpOrder.id,
+          payload: {
+            customerName,
+            customerPhone: String(customerPhone),
+            customerEmail: typeof customerEmail === 'string' ? customerEmail : '',
+            deliveryAddress,
+            paymentMethod: typeof paymentMethod === 'string' ? paymentMethod : 'UPI',
+            notes: typeof notes === 'string' ? notes.slice(0, 500) : '',
+            products: enrichedProducts.map((p) => ({ productId: p.productId, name: p.name, qty: p.qty, price: p.price }))
+          }
+        });
+      } catch (snapErr) {
+        logger.warn(`Pending checkout snapshot skipped: ${snapErr.message}`);
+      }
+    }
 
     const { keyId } = getCredentials();
     return res.status(200).json({
@@ -273,14 +304,22 @@ async function createOrder(req, res, next) {
     let verifiedPaymentStatus = 'Pending';
 
     if (isOnlinePayment) {
-      if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+      if (
+        typeof razorpayOrderId !== 'string' ||
+        typeof razorpayPaymentId !== 'string' ||
+        (!req.razorpayWebhookVerified && typeof razorpaySignature !== 'string')
+      ) {
         return res.status(400).json({
           success: false,
           message: 'Payment verification details are required for online orders.'
         });
       }
 
-      if (!verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature })) {
+      // req.razorpayWebhookVerified is only ever set server-side by razorpayWebhook()
+      if (
+        !req.razorpayWebhookVerified &&
+        !verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature })
+      ) {
         return res.status(400).json({
           success: false,
           message: 'Payment signature verification failed.'
@@ -291,6 +330,14 @@ async function createOrder(req, res, next) {
         $or: [{ razorpayOrderId }, { razorpayPaymentId }]
       });
       if (duplicatePayment) {
+        // Idempotent: the webhook may have already recorded this exact payment
+        if (duplicatePayment.razorpayOrderId === razorpayOrderId) {
+          return res.status(200).json({
+            success: true,
+            message: 'Order already recorded for this payment.',
+            order: duplicatePayment
+          });
+        }
         return res.status(400).json({
           success: false,
           message: 'This payment has already been recorded for an order.'
@@ -333,11 +380,13 @@ async function createOrder(req, res, next) {
     }
 
     // 4. Generate a unique Order ID
-    let uniqueId = generateOrderId('AJR');
-    let existing = await Order.findOne({ orderId: uniqueId });
-    while (existing) {
-      uniqueId = generateOrderId('AJR');
-      existing = await Order.findOne({ orderId: uniqueId });
+    let uniqueId = null;
+    for (let attempt = 0; attempt < 10 && !uniqueId; attempt++) {
+      const candidate = generateOrderId('AJR');
+      if (!(await Order.findOne({ orderId: candidate }))) uniqueId = candidate;
+    }
+    if (!uniqueId) {
+      throw new Error('Could not allocate a unique order ID. Please retry.');
     }
 
     // 5. Deduct stock atomically in MongoDB (rolling back earlier items on partial failure)
@@ -398,6 +447,9 @@ async function createOrder(req, res, next) {
     }
 
     logger.success(`New order #${savedOrder.orderId} placed for ${savedOrder.customerName}.`);
+    if (isOnlinePayment) {
+      PendingCheckout.deleteOne({ razorpayOrderId }).catch(() => {});
+    }
 
     // 7. Trigger WhatsApp & Email notifications (await with timeout on Vercel serverless)
     const notifyPromise = dispatchOrderNotifications(savedOrder);
@@ -435,11 +487,11 @@ async function getOrders(req, res, next) {
 
     const query = {};
 
-    if (status) {
+    if (typeof status === 'string' && status) {
       query.status = status;
     }
 
-    if (paymentStatus) {
+    if (typeof paymentStatus === 'string' && paymentStatus) {
       query.paymentStatus = paymentStatus;
     }
 
@@ -513,23 +565,22 @@ function maskOrderForPublic(orderDoc) {
  */
 async function getOrderById(req, res, next) {
   try {
-    const { id } = req.params;
+    const id = String(req.params.id || '').trim();
+    const isAdmin = await isAdminAuthenticated(req);
 
     let order = await Order.findOne({ orderId: id });
 
-    // Fallback: check by Mongo _id if it's a valid 24-char hex string
-    if (!order && id.match(/^[0-9a-fA-F]{24}$/)) {
+    // Mongo _id lookups are admin-only (ObjectIds are partly guessable)
+    if (!order && isAdmin && /^[0-9a-fA-F]{24}$/.test(id)) {
       order = await Order.findById(id);
     }
 
     if (!order) {
       return res.status(404).json({
         success: false,
-        message: `Order #${id} not found.`
+        message: 'Order not found. Please check your Order ID.'
       });
     }
-
-    const isAdmin = await isAdminAuthenticated(req);
 
     return res.status(200).json({
       success: true,
@@ -638,9 +689,67 @@ async function deleteOrder(req, res, next) {
   }
 }
 
+/**
+ * @desc    Razorpay server-to-server webhook (order.paid / payment.captured)
+ * @route   POST /api/orders/razorpay-webhook
+ * @access  Public (HMAC verified with RAZORPAY_WEBHOOK_SECRET)
+ */
+async function razorpayWebhook(req, res, next) {
+  try {
+    const signature = req.headers['x-razorpay-signature'];
+    if (!req.rawBody || !verifyRazorpayWebhookSignature(req.rawBody, signature)) {
+      return res.status(400).json({ success: false, message: 'Invalid webhook signature.' });
+    }
+
+    const event = req.body && req.body.event;
+    if (event !== 'order.paid' && event !== 'payment.captured') {
+      return res.status(200).json({ success: true, ignored: true });
+    }
+
+    const payment = req.body.payload?.payment?.entity || {};
+    const razorpayOrderId = payment.order_id || req.body.payload?.order?.entity?.id;
+    const razorpayPaymentId = payment.id;
+    if (typeof razorpayOrderId !== 'string' || typeof razorpayPaymentId !== 'string') {
+      return res.status(200).json({ success: true, ignored: true });
+    }
+
+    if (await Order.findOne({ razorpayOrderId })) {
+      return res.status(200).json({ success: true, duplicate: true });
+    }
+
+    const pending = await PendingCheckout.findOne({ razorpayOrderId });
+    if (!pending) {
+      logger.warn(`Webhook: paid Razorpay order ${razorpayOrderId} has no checkout snapshot. Reconcile manually.`);
+      return res.status(200).json({ success: true, unmatched: true });
+    }
+
+    const innerReq = {
+      razorpayWebhookVerified: true,
+      headers: {},
+      body: { ...pending.payload, razorpayOrderId, razorpayPaymentId }
+    };
+    let result = null;
+    const innerRes = {
+      statusCode: 200,
+      status(code) { this.statusCode = code; return this; },
+      json(payload) { result = payload; return this; }
+    };
+    await createOrder(innerReq, innerRes, (err) => { throw err; });
+
+    if (innerRes.statusCode >= 400) {
+      logger.error(`Webhook could not finalize ${razorpayOrderId}: ${result && result.message}`);
+    }
+    // Always 200 so Razorpay doesn't hammer retries for business-rule failures; issue is logged
+    return res.status(200).json({ success: innerRes.statusCode < 400 });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   createPaymentOrder,
   createOrder,
+  razorpayWebhook,
   getOrders,
   getOrderById,
   updateOrderStatus,

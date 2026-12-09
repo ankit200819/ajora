@@ -4,22 +4,25 @@ FROM node:20-alpine AS runner
 # Create app directory
 WORKDIR /app
 
-# Install lightweight dependencies
+# Install lightweight healthcheck utility
 RUN apk add --no-cache wget
 
-# Copy package descriptors
-COPY package*.json ./
+# Copy locked package descriptors for reproducible builds
+COPY package.json package-lock.json ./
 
-# Install production dependencies only
-RUN npm install --omit=dev --no-audit --no-fund
+# Install exact locked production dependencies only
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 
-# Copy backend source code & frontend static files
-COPY backend/ ./backend/
-COPY frontend/ ./frontend/
+# Copy backend source code & frontend static files owned by non-root node user
+COPY --chown=node:node backend/ ./backend/
+COPY --chown=node:node frontend/ ./frontend/
 
 # Default environment configuration
 ENV NODE_ENV=production
 ENV PORT=5000
+
+# Run container as unprivileged non-root user
+USER node
 
 # Expose server port
 EXPOSE 5000

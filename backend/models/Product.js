@@ -18,7 +18,8 @@ const ProductSchema = new mongoose.Schema(
     description: {
       type: String,
       trim: true,
-      default: ''
+      default: '',
+      maxlength: [2000, 'Description cannot exceed 2000 characters']
     },
     category: {
       type: String,
@@ -40,7 +41,13 @@ const ProductSchema = new mongoose.Schema(
     discountPrice: {
       type: Number,
       default: 0,
-      min: [0, 'Discount price cannot be negative']
+      min: [0, 'Discount price cannot be negative'],
+      validate: {
+        validator: function (v) {
+          return !v || v < this.price;
+        },
+        message: 'Discount price must be lower than the regular price.'
+      }
     },
     stock: {
       type: Number,
@@ -50,15 +57,24 @@ const ProductSchema = new mongoose.Schema(
     },
     images: {
       type: [String],
-      default: []
+      default: [],
+      validate: {
+        validator: (arr) =>
+          Array.isArray(arr) &&
+          arr.length <= 10 &&
+          arr.every((u) => typeof u === 'string' && u.length <= 500 && /^(https:\/\/|\/?images\/)/i.test(u)),
+        message: 'Up to 10 images allowed, each must be an https:// URL or images/ path.'
+      }
     },
     sizes: {
       type: [String],
-      default: ['Free Size']
+      default: ['Free Size'],
+      validate: [(arr) => !Array.isArray(arr) || arr.length <= 20, 'Up to 20 sizes allowed.']
     },
     colors: {
       type: [String],
-      default: ['Gold']
+      default: ['Gold'],
+      validate: [(arr) => !Array.isArray(arr) || arr.length <= 20, 'Up to 20 colors allowed.']
     },
     sku: {
       type: String,
@@ -115,13 +131,12 @@ ProductSchema.virtual('sellingPrice').get(function () {
 });
 
 // Automatic stock status synchronization before save
-ProductSchema.pre('save', function (next) {
+ProductSchema.pre('save', async function () {
   if (this.stock <= 0 && this.status !== 'Inactive') {
     this.status = 'out_of_stock';
   } else if (this.stock > 0 && this.status === 'out_of_stock') {
     this.status = 'Active';
   }
-  next();
 });
 
 // Compound indexes for fast admin querying & storefront filtering

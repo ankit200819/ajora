@@ -57,7 +57,8 @@ const OrderSchema = new mongoose.Schema(
     customerName: {
       type: String,
       required: [true, 'Customer name is required'],
-      trim: true
+      trim: true,
+      maxlength: 120
     },
     customerPhone: {
       type: String,
@@ -149,7 +150,8 @@ const OrderSchema = new mongoose.Schema(
     notes: {
       type: String,
       trim: true,
-      default: ''
+      default: '',
+      maxlength: [500, 'Order notes cannot exceed 500 characters']
     }
   },
   {

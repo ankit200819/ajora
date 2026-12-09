@@ -28,7 +28,54 @@ const orderLimiter = rateLimit({
   }
 });
 
+/**
+ * Admin & Customer Login Brute-Force Rate Limiter
+ */
+const adminLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // 5 failed attempts per 15 minutes per IP
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many failed authentication attempts. Please try again after 15 minutes.'
+  }
+});
+
+/**
+ * Public Order Tracking Enumeration Rate Limiter
+ */
+const trackOrderLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 15, // 15 tracking lookups per 15 minutes per IP
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many order lookup requests. Please wait a few minutes and try again.'
+  }
+});
+
+/**
+ * Customer Auth Rate Limiter (separate counter so shoppers can't lock out the admin IP bucket)
+ */
+const customerAuthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many failed sign-in attempts. Please try again after 15 minutes.'
+  }
+});
+
 module.exports = {
   apiLimiter,
-  orderLimiter
+  orderLimiter,
+  adminLoginLimiter,
+  customerAuthLimiter,
+  trackOrderLimiter
 };

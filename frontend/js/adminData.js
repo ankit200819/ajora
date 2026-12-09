@@ -276,13 +276,13 @@
   }
 
   function seedAdminDemoData(force){
-    const needsProducts = !STORE.products || STORE.products.length === 0 || force === 'products';
-    const needsOrders = !STORE.orders || Object.keys(STORE.orders).length === 0 || force === 'orders';
-    const needsUsers = !STORE.users || STORE.users.length === 0 || force === 'users';
+    const needsProducts = !STORE.products || STORE.products.length === 0 || force === 'products' || force === true;
     if(needsProducts){ STORE.products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)); }
-    if(needsOrders){ STORE.orders = buildDemoOrders(); }
-    if(needsUsers){ STORE.users = JSON.parse(JSON.stringify(DEMO_USERS)); }
-    if(!STORE.logs) STORE.logs = [];
+    if(force === 'orders' || force === true){ STORE.orders = buildDemoOrders(); }
+    else if(!STORE.orders || typeof STORE.orders !== 'object'){ STORE.orders = {}; }
+    if(force === 'users' || force === true){ STORE.users = JSON.parse(JSON.stringify(DEMO_USERS)); }
+    else if(!Array.isArray(STORE.users)){ STORE.users = []; }
+    if(!Array.isArray(STORE.logs)) STORE.logs = [];
     if(!STORE.adminSession) STORE.adminSession = null;
     saveStore();
     syncWindowGlobals();
@@ -345,11 +345,16 @@
     return false;
   }
 
-  // Helper: clear JWT and admin session
+  // Helper: clear JWT, admin session, and all cached customer PII from localStorage
   function clearAdminAuth(){
-    localStorage.removeItem('ajora_admin_jwt');
+    ['ajora_admin_jwt', LS_KEYS.session, LS_KEYS.orders, LS_KEYS.users, LS_KEYS.logs].forEach(k => {
+      try { localStorage.removeItem(k); } catch(_){}
+    });
     STORE.adminSession = null;
-    saveStore();
+    STORE.orders = {};
+    STORE.users = [];
+    STORE.logs = [];
+    syncWindowGlobals();
   }
 
   function isAdminLoggedIn(){
@@ -387,6 +392,7 @@
     isAdminLoggedIn,
     adminLogin,
     adminLogout,
+    clearAdminAuth,
     syncWindowGlobals,
     LS_KEYS
   });

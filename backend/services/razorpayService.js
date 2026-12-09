@@ -71,11 +71,25 @@ function verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpayS
   return crypto.timingSafeEqual(expectedBuf, receivedBuf);
 }
 
+/**
+ * Verifies X-Razorpay-Signature (HMAC-SHA256 of the raw request body with RAZORPAY_WEBHOOK_SECRET)
+ */
+function verifyRazorpayWebhookSignature(rawBody, signature) {
+  const secret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+  if (!secret || secret.includes('YOUR_') || !rawBody || typeof signature !== 'string') return false;
+  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  const receivedBuf = Buffer.from(signature, 'utf8');
+  if (expectedBuf.length !== receivedBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, receivedBuf);
+}
+
 module.exports = {
   getCredentials,
   isRazorpayConfigured,
   createRazorpayOrder,
   fetchRazorpayOrder,
-  verifyRazorpaySignature
+  verifyRazorpaySignature,
+  verifyRazorpayWebhookSignature
 };
 
