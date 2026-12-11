@@ -159,14 +159,17 @@
   function toggleAdminSidebar(){
     const sb = document.getElementById('adminSidebar');
     const bd = document.getElementById('adminSidebarBackdrop');
-    sb.classList.toggle('mobile-open');
-    if(bd) bd.classList.toggle('mobile-open');
+    if(!sb) return;
+    const isOpen = sb.classList.toggle('mobile-open');
+    if(bd) bd.classList.toggle('mobile-open', isOpen);
+    if(document.body && document.body.style) document.body.style.overflow = isOpen ? 'hidden' : '';
   }
   function closeAdminSidebarMobile(){
     const sb = document.getElementById('adminSidebar');
     const bd = document.getElementById('adminSidebarBackdrop');
     if(sb) sb.classList.remove('mobile-open');
     if(bd) bd.classList.remove('mobile-open');
+    if(document.body && document.body.style) document.body.style.overflow = '';
   }
 
   function openAdminGate(){

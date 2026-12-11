@@ -6,6 +6,7 @@
     "dev": "npm --prefix backend run dev",
     "start": "node backend/server.js",
     "test": "node backend/tests/razorpay.test.js && node backend/tests/stage1-security.test.js && node backend/tests/stage2-sync.test.js && node backend/tests/stage3-reliability.test.js && node backend/tests/smoke.test.js && node backend/tests/security-remediation.test.js",
+    "test:e2e": "playwright test",
     "install:backend": "npm --prefix backend install"
   },
   "dependencies": {
@@ -29,5 +30,8 @@
     "whatsapp-cloud-api"
   ],
   "author": "Ajora Collection",
-  "license": "ISC"
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
 }

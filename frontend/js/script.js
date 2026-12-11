@@ -52,26 +52,360 @@ const FAQS = [
   {q:`How do I know my size for a bangle?`, a:`Check the size guide on each product page, or message us your wrist measurement on WhatsApp and we'll recommend a fit.`},
 ];
 const POLICY = {
-  shipping:{title:'Shipping Policy', body:[
-    `We dispatch every order within 24–48 hours of confirmation. Once shipped, delivery typically takes 3–6 business days depending on your location within India.`,
-    `Orders above ₹999 ship free. Orders below that threshold carry a flat ₹79 shipping fee, calculated at checkout.`,
-    `You'll receive an Order ID by email and SMS the moment your order is placed — use it on our Track Order page to follow its journey.`
-  ]},
-  returns:{title:'Return & Refund Policy', body:[
-    `Not the right fit, or just not the one? You can return most pieces within 7 days of delivery, provided they're unworn and in their original packaging.`,
-    `Earrings are excluded from returns for hygiene reasons unless they arrive damaged or defective.`,
-    `Refunds are processed to your original payment method within 5–7 business days of us receiving the returned item. COD orders are refunded via bank transfer or store credit.`
-  ]},
-  terms:{title:'Terms & Conditions', body:[
-    `By placing an order with Ajora Collection, you agree to provide accurate delivery and contact information so we can fulfil your order without delay.`,
-    `All jewellery is artificial (imitation) and plated — product descriptions clearly state materials and finish. Colours may vary slightly from photos due to screen settings.`,
-    `Prices are listed in Indian Rupees (₹) and are subject to change without notice. Orders already placed are honoured at the price paid.`
-  ]},
-  privacy:{title:'Privacy Policy', body:[
-    `We collect only the information needed to process your order — name, contact details, and delivery address — and never sell it to third parties.`,
-    `Payment details are handled securely by our payment partners; Ajora Collection does not store your card information.`,
-    `You can request a copy of your data or ask us to delete your account at any time by writing to hello@ajoracollection.in.`
-  ]},
+  shipping: {
+    title: 'Shipping & Delivery Policy',
+    updated: 'Last Updated: December 2026',
+    intro: 'This Shipping & Delivery Policy explains how Ajora Collection processes, packages, dispatches, and delivers orders placed on our website across India. By completing a purchase with Ajora Collection, you acknowledge and agree to the shipping terms, timelines, and delivery procedures detailed below.',
+    sections: [
+      {
+        heading: '1. Serviceable Locations & Coverage',
+        paragraphs: [
+          'Ajora Collection currently ships to over 19,000 serviceable PIN codes across India, including all major metropolitan cities, Tier-2 and Tier-3 towns, and select rural territories served by our logistics partners. At this time, we do not offer international shipping outside India; orders specifying non-Indian delivery addresses cannot be processed.',
+          'Before placing an order, customers are advised to enter an accurate 6-digit Indian PIN code and complete street address, including house/flat number, building name, landmark, city, and state. Orders placed for non-serviceable remote PIN codes may be cancelled with a full refund or redirected to an alternative serviceable address upon customer confirmation.'
+        ]
+      },
+      {
+        heading: '2. Order Processing & Dispatch Timelines',
+        paragraphs: [
+          'Every piece of Ajora Collection artificial jewellery undergoes a multi-point manual quality inspection—checking plating finish, clasp security, stone setting, and anti-tarnish packaging—prior to dispatch.',
+          'Standard orders are processed and handed over to our courier partners within 24 to 48 business hours of order confirmation. Orders placed on Sundays, public holidays, or after 4:00 PM IST on Saturdays are processed on the next working business day.'
+        ],
+        bullets: [
+          'Prepaid Orders (UPI, Credit/Debit Card via Razorpay): Prioritised for immediate verification and fastest dispatch.',
+          'Cash on Delivery (COD) Orders: May undergo an automated phone, SMS, or WhatsApp confirmation check before dispatch to prevent fraudulent or accidental bookings.',
+          'Festive & Sale Periods: During major Indian festive seasons (Diwali, Karwa Chauth, Raksha Bandhan, Wedding Season) or flash sales, dispatch may take up to 3–4 business days due to high order volumes.'
+        ]
+      },
+      {
+        heading: '3. Estimated Delivery Timeframes',
+        paragraphs: [
+          'Once dispatched from our Ludhiana, Punjab fulfilment studio, estimated transit times depend on the destination zone and courier network conditions:'
+        ],
+        bullets: [
+          'Punjab, Chandigarh & Delhi NCR: 2 to 4 business days.',
+          'Major Metro Cities (Mumbai, Bengaluru, Hyderabad, Chennai, Kolkata, Pune, Ahmedabad): 3 to 5 business days.',
+          'Rest of India (Tier-2 & Tier-3 cities): 4 to 7 business days.',
+          'North-East India, Jammu & Kashmir, Ladakh, and Island Territories: 6 to 9 business days.'
+        ]
+      },
+      {
+        heading: '4. Shipping Charges & Complimentary Delivery',
+        paragraphs: [
+          'We offer transparent, flat-rate shipping across India with no hidden packaging or handling surcharges at checkout:'
+        ],
+        bullets: [
+          'Orders of ₹999 or above (after applicable product discounts): Complimentary Free Standard Shipping across India.',
+          'Orders below ₹999: Flat ₹79 shipping fee, automatically calculated and displayed prior to payment confirmation.',
+          'Shipping fees paid on an order are non-refundable unless the entire order is cancelled prior to dispatch or arrives damaged/incorrect due to our error.'
+        ]
+      },
+      {
+        heading: '5. Packaging Standards & Tamper-Evident Seals',
+        paragraphs: [
+          'All jewellery is packed inside protective cushioned boxes or anti-tarnish pouches sealed within tamper-evident waterproof courier flyers. If you receive a parcel whose outer seal is visibly torn, crushed, opened, or tampered with at the time of delivery, please refuse delivery immediately and notify us at hello@ajoracollection.in with photographs so we can investigate with the carrier and arrange a replacement.'
+        ]
+      },
+      {
+        heading: '6. Order Tracking & Delivery Notifications',
+        paragraphs: [
+          'Immediately upon placing an order, you are assigned a unique Ajora Order ID (for example, AJR-XXXXXXXXXX). You can monitor live order progress—Order Placed, Confirmed, Packed, Shipped, Out for Delivery, and Delivered—at any time on our Track Order page without creating an account.',
+          'Where email or WhatsApp notifications are enabled, dispatch updates and confirmations are sent to the contact details provided at checkout. Please ensure your mobile number and email address are entered accurately.'
+        ]
+      },
+      {
+        heading: '7. Delivery Attempts, Re-Attempts & Return to Origin (RTO)',
+        paragraphs: [
+          'Our logistics partners make up to three (3) delivery attempts at the address provided. If the recipient is unavailable, unreachable by phone, or refuses delivery on all attempts, the shipment will be marked as Return to Origin (RTO) and returned to our studio.',
+          'For prepaid orders returned due to incorrect address or repeated unavailability, customers may choose either re-dispatch (subject to a ₹79 re-shipping fee) or a refund of the product value after deducting forward and return logistics charges. Repeated refusal of COD orders may result in COD privileges being disabled for future purchases.'
+        ]
+      },
+      {
+        heading: '8. Delays Beyond Our Control (Force Majeure)',
+        paragraphs: [
+          'While we partner with reliable national courier networks, delivery timelines are estimates rather than guaranteed deadlines. Ajora Collection shall not be held liable for transit delays caused by severe weather, floods, strikes, regional restrictions, natural disasters, or courier operational disruptions. In the event of an unusual delay exceeding 10 business days, please contact our support team and we will escalate the shipment with the carrier.'
+        ]
+      },
+      {
+        heading: '9. Address Modifications & Split Shipments',
+        paragraphs: [
+          'Requests to modify a delivery address or phone number can only be accommodated before the order status moves to "Packed" or "Shipped". Once a shipping label is generated, address changes cannot be guaranteed. Multi-item orders are generally shipped together in a single parcel; however, Ajora Collection reserves the right to split shipments at no additional cost to you when required for faster fulfilment.'
+        ]
+      },
+      {
+        heading: '10. Shipping Support & Contact',
+        paragraphs: [
+          'For any shipping inquiry, delayed parcel, or delivery assistance, write to hello@ajoracollection.in with your Order ID and registered mobile number. Our fulfilment support team responds within 24 business hours (Monday to Saturday, 10:00 AM – 7:00 PM IST).'
+        ]
+      }
+    ]
+  },
+  returns: {
+    title: 'Return, Exchange & Refund Policy',
+    updated: 'Last Updated: December 2026',
+    intro: 'At Ajora Collection, we stand behind the craftsmanship and finish of every artificial jewellery piece we ship. Because jewellery is a personal, delicate, and hygiene-sensitive category, we maintain a clear, fair, and transparent 7-day Return, Exchange & Refund Policy designed to protect both our customers and product quality.',
+    sections: [
+      {
+        heading: '1. Return Eligibility Window',
+        paragraphs: [
+          'Eligible products may be returned or exchanged within seven (7) calendar days from the date of delivery as recorded by our courier partner. Return requests raised after 7 days from delivery cannot be accepted under any circumstances.',
+          'To qualify for a return or exchange, the item must meet all of the following conditions:'
+        ],
+        bullets: [
+          'The jewellery must be completely unworn, unused, unwashed, and free of perfume, sweat, cosmetics, or scratches.',
+          'All original tags, price labels, protective pouches, cushion inserts, boxes, and promotional freebies (if any) must be returned intact.',
+          'The item must pass our studio Quality Check (QC) upon arrival.'
+        ]
+      },
+      {
+        heading: '2. Non-Returnable & Hygiene-Restricted Items',
+        paragraphs: [
+          'In the interest of personal hygiene and customer safety, certain categories are strictly non-returnable unless they arrive physically damaged, broken, or incorrect:'
+        ],
+        bullets: [
+          'Earrings, Jhumkas, Studs, Hoops, Nose Pins, and Ear Cuffs (strictly non-returnable for hygiene reasons once delivered, unless defective or damaged on arrival).',
+          'Customised, personalised, or made-to-order jewellery pieces.',
+          'Items marked "Final Sale", "Clearance", or purchased during special non-returnable promotional events.',
+          'Products showing signs of wear, water/perfume exposure, missing stones caused after delivery, or altered clasps.'
+        ]
+      },
+      {
+        heading: '3. Mandatory Unboxing Video for Damaged, Defective, or Missing Items',
+        paragraphs: [
+          'If your order arrives damaged in transit, defective, or missing an item, you must notify us within 48 hours of delivery at hello@ajoracollection.in along with a clear, continuous, unedited 360-degree unboxing video.',
+          'The unboxing video must begin from the sealed outer courier parcel clearly showing the shipping label and Order ID, continuing uninterrupted through opening the box and inspecting the jewellery. Edited, paused, or post-opening clips cannot be accepted for transit damage or missing-item claims. Verified claims receive a free priority replacement or a 100% refund at no extra cost.'
+        ]
+      },
+      {
+        heading: '4. How to Initiate a Return or Exchange',
+        paragraphs: [
+          'Follow these steps to raise a return or exchange request within the eligible window:'
+        ],
+        bullets: [
+          'Step 1: Email hello@ajoracollection.in or submit the Contact Us form with your Order ID, item name, reason for return, and clear photos/unboxing video.',
+          'Step 2: Our support team reviews your request within 24–48 business hours and confirms eligibility.',
+          'Step 3: For serviceable PIN codes, we arrange a reverse courier pickup within 2–4 business days. Where reverse pickup is unavailable, you may self-ship the parcel via India Post or a tracked courier to our Ludhiana studio (self-shipping reimbursement up to ₹100 is provided as store credit upon sharing the courier receipt).',
+          'Step 4: Once received at our studio, the item undergoes Quality Inspection within 48 business hours.'
+        ]
+      },
+      {
+        heading: '5. Quality Inspection & Rejection Grounds',
+        paragraphs: [
+          'All returned parcels are inspected under video recording at our Ludhiana warehouse. If an item fails quality inspection—for example, due to wear marks, tarnishing from perfume/moisture, missing components, or returning a different item—the return will be declined. In such cases, the item can be shipped back to the customer at the customer’s shipping expense.'
+        ]
+      },
+      {
+        heading: '6. Refund Timelines & Methods',
+        paragraphs: [
+          'Once your returned item passes our Quality Check (or a pre-dispatch cancellation is approved), refunds are initiated within 2 business days and reflect as follows:'
+        ],
+        bullets: [
+          'Prepaid Orders (Razorpay UPI / Credit Card / Debit Card / NetBanking): Refunded directly to the original payment source within 5 to 7 business days, subject to your bank or card issuer’s settlement cycle.',
+          'Cash on Delivery (COD) Orders: Since COD payments are collected in cash by the courier, refunds are issued either as instant Ajora Store Credit or via NEFT/IMPS/UPI bank transfer within 5 to 7 business days after you provide verified bank/UPI details.',
+          'Original shipping charges (₹79 on orders under ₹999) are non-refundable unless the return is due to a damaged, defective, or wrong product sent by Ajora Collection.'
+        ]
+      },
+      {
+        heading: '7. Exchanges & Size Swaps',
+        paragraphs: [
+          'Need a different bangle or ring size? Subject to stock availability, you may request one free size exchange per eligible item within 7 days of delivery. If the requested size is out of stock, you may select another item of equal value (paying any price difference) or opt for store credit / refund per Section 6.'
+        ]
+      },
+      {
+        heading: '8. Order Cancellations',
+        paragraphs: [
+          'You may request cancellation of an order at any time before it is marked "Packed" or "Shipped" by emailing hello@ajoracollection.in with your Order ID. Once an order has been dispatched, it cannot be cancelled in transit and must follow the standard return process after delivery.',
+          'Ajora Collection reserves the right to cancel any order in full or part due to stock exhaustion, pricing/technical errors, unserviceable PIN codes, or suspected fraudulent activity. Any prepaid amount paid for a merchant-cancelled order is refunded 100% to the original payment method.'
+        ]
+      },
+      {
+        heading: '9. Fair Usage Policy',
+        paragraphs: [
+          'To ensure fair pricing and genuine service for all shoppers, accounts or phone numbers demonstrating patterns of excessive returns, repeated COD refusals, or fraudulent claims may have return/COD privileges restricted or revoked at Ajora Collection’s discretion.'
+        ]
+      }
+    ]
+  },
+  terms: {
+    title: 'Terms & Conditions',
+    updated: 'Last Updated: December 2026',
+    intro: 'Welcome to Ajora Collection. These Terms & Conditions ("Terms") constitute a legally binding agreement between you ("Customer", "User", or "you") and Ajora Collection ("we", "us", or "our"), governing your access to and use of our website, products, and services. By browsing our storefront, creating an account, or placing an order, you confirm that you have read, understood, and agreed to be bound by these Terms and all referenced policies.',
+    sections: [
+      {
+        heading: '1. Eligibility & Account Responsibility',
+        paragraphs: [
+          'By using this website, you represent that you are at least 18 years of age and legally capable of entering into binding contracts under the Indian Contract Act, 1872. Minors under 18 may browse or purchase only under the supervision of a parent or legal guardian.',
+          'If you create a customer account, you are solely responsible for maintaining the confidentiality of your password and one-time verification codes (OTPs), and for all activities occurring under your account. You agree to provide truthful, current, and complete contact and delivery details and to notify us immediately of any unauthorised account access.'
+        ]
+      },
+      {
+        heading: '2. Product Nature, Artificial Jewellery Disclaimer & Appearance',
+        paragraphs: [
+          'All products offered on Ajora Collection are fashion / artificial (imitation) jewellery crafted from base alloys, brass, copper, pearls, kundan, semi-precious stones, and gold/silver/rhodium plating—not solid precious gold, silver, or certified diamonds unless expressly stated otherwise.',
+          'We make every effort to photograph and describe products accurately. However, because screens, lighting, and handcrafted finishes vary, slight variations in colour tone, stone alignment, or polish sheen may occur and do not constitute defects. Care instructions (avoiding direct perfume, water, sweat, and harsh chemicals) must be followed to preserve plating longevity.'
+        ]
+      },
+      {
+        heading: '3. Pricing, Taxes & Order Acceptance',
+        paragraphs: [
+          'All prices are displayed in Indian Rupees (₹ / INR) and are inclusive of applicable Indian Goods and Services Tax (GST) unless stated otherwise. Shipping fees (₹79 on orders under ₹999; free at or above ₹999) are displayed transparently before checkout confirmation.',
+          'Displaying a product on our website constitutes an invitation to offer. Your order represents an offer to purchase, which is accepted only when we verify inventory and confirm your order. All authoritative product prices and totals are calculated strictly server-side from our live catalogue; orders submitted with altered or outdated client-side pricing or unavailable items are automatically declined.'
+        ]
+      },
+      {
+        heading: '4. Payments, Razorpay Processing & Cash on Delivery',
+        paragraphs: [
+          'Ajora Collection accepts prepaid online payments (UPI, Credit Cards, Debit Cards, NetBanking) processed securely through Razorpay Software Private Limited, as well as Cash on Delivery (COD) on eligible orders within India.',
+          'By choosing an online payment method, you authorise Razorpay and your issuing bank to debit the verified order total. Ajora Collection does not capture, process, or store your full card number, CVV, or UPI PIN. In rare cases where a payment is debited from your bank but an order confirmation does not immediately appear due to network interruption, our automated webhook reconciliation and support team will either confirm the order or refund the amount within 5–7 business days.'
+        ]
+      },
+      {
+        heading: '5. Inventory Availability & Pricing Errors',
+        paragraphs: [
+          'While stock levels are updated atomically in real time at checkout, simultaneous high-demand purchases may occasionally exhaust inventory. In the event of an inadvertent typographical error, system glitch, or incorrect price listing, Ajora Collection reserves the right to cancel any affected order prior to shipment and issue a full refund of any amount paid.'
+        ]
+      },
+      {
+        heading: '6. Intellectual Property Rights',
+        paragraphs: [
+          'All content published on this website—including the Ajora Collection name, diamond monogram logo, product photography, 3D models, copywriting, graphics, UI layouts, and source code—is the exclusive intellectual property of Ajora Collection or its licensors and is protected under Indian copyright, trademark, and design laws.',
+          'You may not copy, scrape, reproduce, mirror, resell, republish, or commercially exploit any portion of the website or its imagery without our prior written consent.'
+        ]
+      },
+      {
+        heading: '7. Prohibited Conduct & Website Security',
+        paragraphs: [
+          'When accessing our website and APIs, you strictly agree NOT to:'
+        ],
+        bullets: [
+          'Attempt to manipulate prices, bypass payment verification, exploit automated scripts, or place fraudulent/fake COD orders.',
+          'Probe, scan, brute-force, inject code/queries, or test the vulnerability of our servers, authentication endpoints, or databases.',
+          'Impersonate another person, submit false shipping information, or harass customer support staff.',
+          'Use automated bots or scrapers to harvest customer data, order IDs, or catalogue assets.'
+        ]
+      },
+      {
+        heading: '8. Skin Sensitivity & Allergy Disclaimer',
+        paragraphs: [
+          'While our pieces are crafted with skin-friendly plating, individuals with known metal sensitivities or allergies to nickel, brass, or alloy coatings should exercise caution. Ajora Collection is not liable for individual dermatological reactions resulting from personal metal allergies.'
+        ]
+      },
+      {
+        heading: '9. Limitation of Liability & Indemnity',
+        paragraphs: [
+          'To the maximum extent permitted by applicable Indian law, Ajora Collection’s total aggregate liability for any claim arising out of or relating to an order or use of this website shall not exceed the actual purchase price paid by you for the specific product giving rise to the claim.',
+          'In no event shall Ajora Collection be liable for indirect, incidental, consequential, or punitive damages, including lost profits, event delays, or third-party carrier/payment-gateway outages. You agree to indemnify and hold Ajora Collection harmless against claims arising from your breach of these Terms or misuse of the website.'
+        ]
+      },
+      {
+        heading: '10. Governing Law, Jurisdiction & Grievance Redressal',
+        paragraphs: [
+          'These Terms are governed by and construed in accordance with the laws of India, including the Consumer Protection Act, 2019 and the Information Technology Act, 2000. Any disputes arising under these Terms shall be subject to the exclusive jurisdiction of the competent courts in Ludhiana, Punjab, India.',
+          'In accordance with the Consumer Protection (E-Commerce) Rules, 2020, any grievance or complaint may be addressed to our Grievance Officer at hello@ajoracollection.in (Model Town, Ludhiana, Punjab 141002). We acknowledge grievances within 48 hours and aim to resolve them within 30 days.'
+        ]
+      },
+      {
+        heading: '11. Amendments & Severability',
+        paragraphs: [
+          'Ajora Collection may update these Terms periodically to reflect operational, legal, or regulatory changes. The "Last Updated" date at the top indicates the latest revision. Continued use of the website after updates constitutes acceptance of the revised Terms. If any provision is held unenforceable, the remaining provisions shall continue in full force and effect.'
+        ]
+      }
+    ]
+  },
+  privacy: {
+    title: 'Privacy Policy',
+    updated: 'Last Updated: December 2026',
+    intro: 'Ajora Collection ("we", "us", "our") respects your privacy and is committed to protecting the personal data you entrust to us. This Privacy Policy describes how we collect, use, store, share, and safeguard your information when you browse our website, place an order, or create an account, in alignment with India’s Digital Personal Data Protection Act, 2023 (DPDP Act) and the Information Technology (Reasonable Security Practices and Procedures) Rules.',
+    sections: [
+      {
+        heading: '1. Personal Data We Collect',
+        paragraphs: [
+          'We collect only the minimum personal information strictly necessary to fulfil your orders, communicate with you, and secure our platform:'
+        ],
+        bullets: [
+          'Identity & Contact Information: Full name, 10-digit mobile number, and email address.',
+          'Delivery Information: Street address, landmark, city, state, and 6-digit PIN code.',
+          'Order & Transaction Metadata: Purchased items, quantities, order totals, payment method (COD / UPI / Card), payment status, and Razorpay transaction references (order_id / payment_id).',
+          'Account & Communication Data: Hashed account password (if you create a customer account), saved shipping addresses, newsletter opt-in preference, and messages submitted via our Contact Us form.',
+          'Technical & Security Logs: IP address (used solely for rate-limiting, fraud prevention, and abuse mitigation) and basic browser session storage for your shopping cart.'
+        ]
+      },
+      {
+        heading: '2. Payment Information Security (Zero Card Storage)',
+        paragraphs: [
+          'All online payments are processed inside PCI-DSS compliant checkout flows operated by Razorpay. Ajora Collection NEVER collects, accesses, or stores your credit/debit card number, CVV, expiry date, net-banking credentials, or UPI PIN on our servers.'
+        ]
+      },
+      {
+        heading: '3. How We Use Your Information',
+        paragraphs: [
+          'We process your personal data strictly for lawful, transparent purposes:'
+        ],
+        bullets: [
+          'Processing, verifying, packing, shipping, and delivering your jewellery orders.',
+          'Sending transactional order confirmations, shipping status notifications, and 6-digit account verification codes via Email or WhatsApp.',
+          'Providing public Order Tracking (with your phone number, email, and street address masked for privacy).',
+          'Handling returns, exchanges, refunds, customer support inquiries, and warranty/damage claims.',
+          'Preventing brute-force attacks, checkout spam, payment tampering, and fraudulent COD orders.',
+          'Sending occasional product launch newsletters ONLY if you have explicitly subscribed (you may unsubscribe at any time).'
+        ]
+      },
+      {
+        heading: '4. Data Sharing & Third-Party Service Providers',
+        paragraphs: [
+          'Ajora Collection NEVER sells, rents, or trades your personal data to advertisers or data brokers. We share strictly necessary data only with vetted infrastructure partners required to operate our store:'
+        ],
+        bullets: [
+          'Payment Processing: Razorpay (for verifying online UPI/card payments and processing refunds).',
+          'Cloud Infrastructure & Database: MongoDB Atlas (encrypted-at-rest database hosting) and Vercel / cloud hosting providers.',
+          'Notifications & Messaging: Meta WhatsApp Business Cloud API and SMTP email providers (for order confirmations and OTP delivery).',
+          'Logistics & Courier Partners: Name, delivery address, and phone number strictly to deliver your parcel.',
+          'Legal Compliance: Government or law-enforcement authorities only when legally mandated by a valid court order or statutory requirement.'
+        ]
+      },
+      {
+        heading: '5. Cookies & Browser Local Storage',
+        paragraphs: [
+          'We use minimal browser storage to make shopping smooth and fast—specifically storing your shopping bag items (`ajora_cart`) in localStorage so your cart survives page refreshes, and storing a short-lived session token in sessionStorage when you sign in to your customer account. We do not deploy invasive cross-site third-party ad tracking cookies.'
+        ]
+      },
+      {
+        heading: '6. Data Security Measures',
+        paragraphs: [
+          'We implement industry-standard technical and organisational safeguards to protect your data, including HTTPS/TLS encryption in transit, bcrypt password hashing, cryptographically random one-time verification codes with expiration and lockout limits, HMAC-SHA256 payment signature verification, strict API rate limiting, input sanitisation, and role-based administrative access controls.'
+        ]
+      },
+      {
+        heading: '7. Data Retention',
+        paragraphs: [
+          'We retain order and invoicing records for the period required under Indian tax, GST, and accounting regulations (typically up to 8 years for financial records). Customer account profiles, saved addresses, and newsletter subscriptions are retained until you delete your account or withdraw consent. Temporary checkout snapshots automatically expire and purge within 24 hours.'
+        ]
+      },
+      {
+        heading: '8. Your Privacy Rights (Access, Correction & Deletion)',
+        paragraphs: [
+          'Under the DPDP Act, 2023 and our privacy commitments, you have the right to:'
+        ],
+        bullets: [
+          'Access & Correct: View and edit your saved personal details, email, phone number, and addresses anytime under My Account.',
+          'Permanent Account Deletion: Permanently delete your customer account and saved profile directly via My Account → Account Settings → Delete Account, or by emailing hello@ajoracollection.in.',
+          'Withdraw Marketing Consent: Opt out of newsletters at any time via Account Settings or by writing to us.',
+          'Grievance Redressal: Escalate any privacy concern directly to our Data Protection & Grievance Officer.'
+        ]
+      },
+      {
+        heading: '9. Children’s Privacy',
+        paragraphs: [
+          'Our website is not directed to children under 18 years of age, and we do not knowingly collect personal data from minors without verifiable parental consent. If you believe a minor has submitted personal data to us, please contact hello@ajoracollection.in for prompt deletion.'
+        ]
+      },
+      {
+        heading: '10. Contact & Data Protection Officer',
+        paragraphs: [
+          'For any questions about this Privacy Policy, data access requests, or deletion requests, please contact our Grievance & Data Protection Desk at hello@ajoracollection.in or write to Ajora Collection, Model Town, Ludhiana, Punjab 141002, India. We respond to all verified privacy requests within 7 business days.'
+        ]
+      }
+    ]
+  }
 };
 const STEPS = ['Order Placed','Confirmed','Packed','Shipped','Out for Delivery','Delivered'];
 const ORDERS = {
@@ -263,8 +597,32 @@ window.addEventListener('hashchange', () => {
 /* ============================================================
    MOBILE NAV / SEARCH / DRAWER TOGGLES
    ============================================================ */
-function toggleMobileNav(){ document.getElementById('mainNav').classList.toggle('open'); }
-function closeMobileNav(){ document.getElementById('mainNav').classList.remove('open'); }
+function toggleMobileNav(){
+  const adminPage = document.querySelector('.page[data-page="admin"].active');
+  const adminLayout = document.getElementById('adminLayout');
+  if(adminPage && adminLayout && adminLayout.style.display !== 'none' && typeof toggleAdminSidebar === 'function'){
+    toggleAdminSidebar();
+    return;
+  }
+  const nav = document.getElementById('mainNav');
+  if(!nav) return;
+  const open = nav.classList.toggle('open');
+  const bd = document.getElementById('mobileNavBackdrop');
+  const hdr = document.querySelector('.site-header');
+  if(bd) bd.classList.toggle('open', open);
+  if(hdr) hdr.classList.toggle('nav-open', open);
+  if(document.body && document.body.style) document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeMobileNav(){
+  const nav = document.getElementById('mainNav');
+  if(nav) nav.classList.remove('open');
+  const bd = document.getElementById('mobileNavBackdrop');
+  const hdr = document.querySelector('.site-header');
+  if(bd) bd.classList.remove('open');
+  if(hdr) hdr.classList.remove('nav-open');
+  if(typeof closeAdminSidebarMobile === 'function') closeAdminSidebarMobile();
+  if(document.body && document.body.style) document.body.style.overflow = '';
+}
 function toggleSearch(){
   const el = document.getElementById('searchOverlay');
   el.classList.toggle('open');
@@ -1420,10 +1778,21 @@ function toggleFAQ(i){
    ============================================================ */
 function renderPolicy(slug){
   const data = POLICY[slug] || POLICY.shipping;
+  const sectionsHtml = Array.isArray(data.sections)
+    ? data.sections.map(sec => `
+        <div class="policy-section" style="margin-top:1.8rem;">
+          <h3 style="font-size:1.08rem;color:var(--espresso);margin-bottom:.65rem;font-family:'Cormorant Garamond','Playfair Display',serif;font-weight:700;letter-spacing:.02em;">${escHtml(sec.heading)}</h3>
+          ${(sec.paragraphs || []).map(p => `<p style="margin-bottom:.8rem;line-height:1.75;color:var(--espresso-2);">${escHtml(p)}</p>`).join('')}
+          ${Array.isArray(sec.bullets) && sec.bullets.length ? `<ul style="margin:.4rem 0 1rem 1.25rem;display:flex;flex-direction:column;gap:.45rem;color:var(--espresso-2);line-height:1.65;">${sec.bullets.map(b => `<li>${escHtml(b)}</li>`).join('')}</ul>` : ''}
+        </div>`).join('')
+    : (data.body || []).map(p => `<p>${escHtml(p)}</p>`).join('');
+
   document.getElementById('policyContent').innerHTML = `
-    <span class="eyebrow">Legal</span>
-    <h2 style="font-size:clamp(1.7rem,3vw,2.2rem);margin-bottom:1.4rem;">${data.title}</h2>
-    ${data.body.map(p=>`<p>${p}</p>`).join('')}`;
+    <span class="eyebrow">Legal · Ajora Collection</span>
+    <h2 style="font-size:clamp(1.7rem,3vw,2.2rem);margin-bottom:.4rem;">${escHtml(data.title)}</h2>
+    ${data.updated ? `<p style="font-size:.8rem;color:var(--stone);letter-spacing:.04em;text-transform:uppercase;margin-bottom:1.2rem;">${escHtml(data.updated)}</p>` : ''}
+    ${data.intro ? `<p style="margin-bottom:1.4rem;line-height:1.75;color:var(--espresso-2);font-weight:500;">${escHtml(data.intro)}</p>` : ''}
+    ${sectionsHtml}`;
 }
 
 /* ============================================================
@@ -1707,7 +2076,8 @@ document.addEventListener('DOMContentLoaded', ()=>{
 
   renderFeatured();
 
-  document.getElementById('craftJewel').innerHTML = jewel('ring');
+  const craftJewelEl = document.getElementById('craftJewel');
+  if(craftJewelEl) craftJewelEl.innerHTML = jewel('ring');
 
   document.getElementById('testimonialGrid').innerHTML = TESTIMONIALS.map(t=>`
     <div class="testimonial">

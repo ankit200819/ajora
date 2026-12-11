@@ -71,6 +71,7 @@
         </div>
       </a>
       <nav class="main-nav" id="mainNav">
+        <button type="button" class="mobile-nav-close" onclick="closeMobileNav()" aria-label="Close menu">×</button>
         <a href="#home" data-page="home" onclick="navigate('home');return false;">HOME</a>
         <a href="#shop" data-page="shop" onclick="navigate('shop');return false;">SHOP</a>
         <a href="#collections" data-page="collections" onclick="navigate('collections');return false;">COLLECTIONS</a>
@@ -98,6 +99,7 @@
       </div>
     </div>
   </header>
+  <div class="mobile-nav-backdrop" id="mobileNavBackdrop" onclick="closeMobileNav()"></div>
 
   <!-- SEARCH OVERLAY -->
   <div class="search-overlay" id="searchOverlay">
@@ -193,7 +195,12 @@
       <section class="block">
         <div class="wrap craft">
           <div class="craft-visual">
-            <div class="jewel-inner" id="craftJewel"></div>
+            <img src="images/2.png" alt="Hand-finished Ajora Collection jewellery" loading="lazy" decoding="async" class="craft-photo">
+            <div class="craft-caption">
+              <span class="craft-pill">✦ 2-Micron Gold Polish</span>
+              <span class="craft-pill">✦ Hand-Set Stones</span>
+              <span class="craft-pill">✦ Anti-Tarnish Finish</span>
+            </div>
           </div>
           <div class="craft-copy">
             <span class="eyebrow">THE CRAFT</span>
@@ -219,22 +226,6 @@
             <h2>Worth The Second Look</h2>
           </div>
           <div class="testimonial-grid" id="testimonialGrid"></div>
-        </div>
-      </section>
-
-      <section class="newsletter2">
-        <div class="wrap">
-          <div class="section-head section-head--ref" style="color:#FBF7F1;">
-            <span class="eyebrow eyebrow--light">STAY IN THE LOOP</span>
-            <div class="section-head-divider" style="color:var(--gold-light);">— ✦ —</div>
-            <h2 style="color:#FBF7F1;">Get first look at new drops</h2>
-            <p style="color:#D0C2B0;max-width:48ch;margin-top:.8rem;">One email a month. No noise — just the pieces
-              worth knowing about first.</p>
-          </div>
-          <form class="newsletter-form newsletter-form--ref" onsubmit="handleNewsletter(event)">
-            <input type="email" required placeholder="Enter your email">
-            <button type="submit">Subscribe</button>
-          </form>
         </div>
       </section>
     </section>
@@ -271,44 +262,40 @@
     <!-- ============ ABOUT ============ -->
     <section class="page" data-page="about">
       <div class="about-hero">
-        <span class="eyebrow eyebrow--light">Our Story</span>
-        <h1>Jewellery for the version of you that isn't waiting for a special occasion.</h1>
-        <p>Founded in Punjab, worn everywhere.</p>
+        <span class="eyebrow eyebrow--light">About Ajora Collection</span>
+        <h1>Timeless Artificial Jewellery Crafted for Everyday Elegance &amp; Grand Celebrations.</h1>
+        <p>Blending Indian heritage artistry with modern design, honest pricing, and dependable Pan-India delivery.</p>
       </div>
       <div class="about-body">
-        <p>Ajora Collection started with a simple frustration: real gold jewellery was priced for a handful of occasions
-          a year, and everything else felt like a compromise. We wanted pieces that looked — and felt — like the real
-          thing, without the real-thing price tag or the real-thing anxiety of wearing it on a crowded train.</p>
-        <p>So we build every piece the way a fine jeweller would: sketched by hand, cast in brass, set with cut stones,
-          then finished in a gold polish designed to survive a full wedding season. The difference is what's underneath
-          — and honestly, no one's ever asked.</p>
+        <p><strong>Who We Are:</strong> Ajora Collection is an online destination for fine-finish artificial and imitation jewellery designed for modern Indian shoppers. From statement bridal necklaces and festive kundan sets to lightweight everyday earrings, rings, and bangles, every collection is curated to bring timeless style within effortless reach.</p>
+        <p><strong>Our Mission:</strong> We believe wearing beautiful jewellery should never be reserved for a locked vault or a single occasion a year. Our mission is to deliver the look, weight, and detailing of heirloom jewellery at accessible prices—so you can style boldly for weddings, festivals, office days, and gifting without compromise.</p>
+        <p><strong>Craftsmanship &amp; Quality Check:</strong> Each piece is crafted with durable base alloys, precision-set stones, and skin-friendly gold, rose-gold, or silver-tone finishes. Before dispatch, every order goes through a manual quality inspection for stone alignment, clasp strength, and polish clarity, then ships in protective, gift-ready packaging.</p>
         <div class="pull-quote">
-          "We don't make costume jewellery. We make the jewellery you reach for first — and happen to save you two lakh
-          rupees."
-          <cite>— Simran Kaur, Founder</cite>
+          "Jewellery that looks like fine heritage, feels effortless to wear, and arrives with the trust and care you deserve."
+          <cite>— Team Ajora Collection</cite>
         </div>
         <div class="values-grid">
           <div class="value-card">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
               <path d="M12 2l2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5z" />
             </svg>
-            <h4>Craftsmanship First</h4>
-            <p>Every piece is hand-finished and quality-checked before it ships — not just assembled.</p>
+            <h4>Curated Craftsmanship</h4>
+            <p>Hand-picked designs with fine stone setting, smooth edges, and multi-point quality checks before every dispatch.</p>
           </div>
           <div class="value-card">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
               <circle cx="12" cy="12" r="9" />
               <path d="M9 12l2 2 4-4" />
             </svg>
-            <h4>Honest Pricing</h4>
-            <p>The look of fine jewellery, priced like something you don't have to think twice about.</p>
+            <h4>Honest &amp; Accessible Pricing</h4>
+            <p>Direct-to-customer pricing with transparent INR rates, zero hidden fees, and complimentary shipping on orders above ₹999.</p>
           </div>
           <div class="value-card">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
               <path d="M12 3l7 3v6c0 5-3.5 7.5-7 9-3.5-1.5-7-4-7-9V6z" />
             </svg>
-            <h4>Trust, Built In</h4>
-            <p>Easy returns, real order tracking, and a team that answers — every single time.</p>
+            <h4>Customer-First Trust</h4>
+            <p>Secure Razorpay &amp; COD checkout, live order tracking across India, 7-day eligible returns, and responsive support.</p>
           </div>
         </div>
       </div>
@@ -625,13 +612,6 @@
 
       <!-- ADMIN MAIN LAYOUT (shown after login) -->
       <div class="admin-layout" id="adminLayout" style="display:none;">
-        <button class="admin-hamburger" id="adminHamburger" onclick="toggleAdminSidebar()" aria-label="Open admin menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-            <line x1="3" y1="6" x2="21" y2="6" />
-            <line x1="3" y1="12" x2="21" y2="12" />
-            <line x1="3" y1="18" x2="21" y2="18" />
-          </svg>
-        </button>
         <aside class="admin-sidebar" id="adminSidebar">
           <div class="admin-sidebar-head">
             <span class="logo-mark" style="color:var(--gold-light);">
@@ -644,6 +624,7 @@
               <span class="admin-logo-text">AJORA</span>
               <span class="admin-logo-tag">ADMIN</span>
             </div>
+            <button type="button" class="admin-sidebar-close" onclick="closeAdminSidebarMobile()" aria-label="Close admin menu">×</button>
           </div>
           <nav class="admin-sidebar-nav">
             <button class="admin-nav-item active" data-admin-tab="overview" onclick="switchAdminTab('overview')">
@@ -810,7 +791,7 @@
       </div>
     </div>
     <div class="footer-bottom footer-bottom--ref">
-      <span>© 2025 Ajora Collection. All Rights Reserved. <button class="admin-discreet-link" onclick="navigate('admin')" aria-label="Staff Portal" title="Staff Portal"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></button></span>
+      <span>© 2025 Ajora Collection. All Rights Reserved.</span>
       <div class="pay-icons pay-icons--ref">
         <span>VISA</span><span>Mastercard</span><span>UPI</span><span>Paytm</span><span>GPay</span>
       </div>
